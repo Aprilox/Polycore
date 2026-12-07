@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- **Fixed:** a dedicated server could crash at the end of a lag analysis (`NullPointerException` in
+  `LagCapture.finish`) when another mod adds ticking block entities without a position. Such tickers are now
+  left out of the source list; their time still counts in the Block entities section.
+
 ## 0.5.0
 
 - Forge: the 1.21.1 jar now also runs on Minecraft 1.21 (Forge 51), which builds the mod without the loading
