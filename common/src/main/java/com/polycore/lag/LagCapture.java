@@ -132,7 +132,10 @@ public final class LagCapture {
         if (Thread.currentThread() != owner) return;
         Source s = SOURCES.get(be);
         if (s == null) {
-            s = new Source(typeOf(be), false, level.dimension(), null, be.getPos());
+            // Other mods' tickers may have no position: skip them (their time stays in the Block entities section).
+            BlockPos pos = be.getPos();
+            if (pos == null) return;
+            s = new Source(typeOf(be), false, level.dimension(), null, pos);
             SOURCES.put(be, s);
         }
         s.nanos += nanos;
