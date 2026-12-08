@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- **Fixed:** a dedicated server could crash at the end of a lag analysis (`NullPointerException` in
+  `LagCapture.finish`) when another mod adds ticking block entities without a position. Such tickers are now
+  left out of the source list; their time still counts in the Block entities section.
+
 ## 0.5.0
 
 - **Minecraft 1.19 – 1.19.2** (Java 17): Forge (41.1.0 on 1.19, 42.0.9 or later on 1.19.1, 43.5.2 on 1.19.2) and Fabric (requires Fabric API).
