@@ -1,8 +1,8 @@
 // Production jar name and CurseForge and Modrinth publishing (Mod Publish Plugin), applied by each loader with
 //   apply from: rootProject.file('gradle/publish.gradle')
 // Tasks: publishCurseforge, publishModrinth (publishMods = both). Add -PdryRun to only show what would be sent.
-// Keys: environment variables CURSEFORGE_TOKEN (author upload token, authors.curseforge.com > API Tokens) and
-// MODRINTH_TOKEN, else DEV_FILES/curseforge.local.properties (curseforge.uploadToken, modrinth.token, project ids),
+// Keys: environment variables CURSEFORGE_TOKEN or API_TOKEN_CURSEFORGE (author upload token, authors.curseforge.com >
+// API Tokens) and MODRINTH_TOKEN, API_TOKEN_MODRINTH or API_TOKEN_MODRITH (Modrinth PAT), else DEV_FILES/curseforge.local.properties (curseforge.uploadToken, modrinth.token, project ids),
 // or the file given by -PpolycoreKeys=<path> (from a worktree). Never printed, never in a tracked file.
 apply plugin: 'me.modmuss50.mod-publish-plugin'
 
@@ -13,7 +13,11 @@ def keysFile = providers.gradleProperty('polycoreKeys')
 def keys = new Properties()
 def kf = file(keysFile.get())
 if (kf.isFile()) kf.withInputStream { keys.load(it) }
-def key = { String env, String prop -> providers.environmentVariable(env).orElse(keys.getProperty(prop, '')) }
+// first non-empty environment variable among the names, then the keys file
+def key = { List<String> envs, String prop ->
+    envs.collect { providers.environmentVariable(it).filter { v -> !v.isEmpty() } }
+        .inject { a, b -> a.orElse(b) }.orElse(keys.getProperty(prop, ''))
+}
 // curseforge.token may hold a Core API key ($2a$..., read only, used by the checks) instead of an upload token
 def cfToken = keys.getProperty('curseforge.token', '')
 if (!keys.getProperty('curseforge.uploadToken') && cfToken && !cfToken.startsWith('$2a$')) keys.setProperty('curseforge.uploadToken', cfToken)
@@ -46,8 +50,8 @@ publishMods {
     dryRun = providers.gradleProperty('dryRun').isPresent()
 
     curseforge {
-        accessToken = key('CURSEFORGE_TOKEN', 'curseforge.uploadToken')
-        projectId = key('CURSEFORGE_PROJECT_ID', 'curseforge.projectId')
+        accessToken = key(['CURSEFORGE_TOKEN', 'API_TOKEN_CURSEFORGE'], 'curseforge.uploadToken')
+        projectId = key(['CURSEFORGE_PROJECT_ID'], 'curseforge.projectId')
         minecraftVersions.addAll(gameVersions)
         javaVersions.add(JavaVersion.toVersion(java_version))
         clientRequired = true
@@ -55,8 +59,8 @@ publishMods {
         if (loader == 'fabric') requires('fabric-api')
     }
     modrinth {
-        accessToken = key('MODRINTH_TOKEN', 'modrinth.token')
-        projectId = key('MODRINTH_PROJECT_ID', 'modrinth.projectId')
+        accessToken = key(['MODRINTH_TOKEN', 'API_TOKEN_MODRINTH', 'API_TOKEN_MODRITH'], 'modrinth.token')
+        projectId = key(['MODRINTH_PROJECT_ID'], 'modrinth.projectId')
         minecraftVersions.addAll(gameVersions)
         if (loader == 'fabric') requires('fabric-api')
     }
