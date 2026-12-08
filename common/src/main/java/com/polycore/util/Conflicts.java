@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.polycore.Polycore;
+import com.polycore.config.PolyConfig;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -12,8 +13,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -126,15 +129,27 @@ public final class Conflicts {
     }
 
     private static synchronized Map<Feature, String> scan() {
-        if (reasons != null) return reasons;
+        if (reasons == null) reasons = compute();
+        return reasons;
+    }
+
+    /** Checks again with the current config (/polycore reload): ignored mods and forced-off features apply at once. */
+    public static synchronized Map<Feature, String> rescan() {
+        reasons = compute();
+        return reasons;
+    }
+
+    private static Map<Feature, String> compute() {
         Map<Feature, String> found = new EnumMap<>(Feature.class);
+        PolyConfig.Data cfg = PolyConfig.get();
+        Set<String> ignored = new HashSet<>(cfg.conflictIgnoredMods);
         JsonObject names = runtimeTable();
         Map<Feature, List<Live>> lives = new EnumMap<>(Feature.class);
         for (Feature f : Feature.values()) {
             for (Spot spot : f.spots) {
                 Live l = live(spot, names);
                 lives.computeIfAbsent(f, k -> new ArrayList<>()).add(l);
-                String hit = otherModTouching(l); // also loads the class, so its Polycore mixins are applied
+                String hit = otherModTouching(l, ignored, f); // also loads the class, so its Polycore mixins are applied
                 if (hit != null && !found.containsKey(f)) found.put(f, hit);
             }
         }
@@ -161,8 +176,16 @@ public final class Conflicts {
                 break;
             }
         }
-        reasons = Collections.unmodifiableMap(found);
-        return reasons;
+        for (String id : cfg.conflictForcedOff) {
+            Feature f = Arrays.stream(Feature.values()).filter(x -> x.name().equals(id)).findFirst().orElse(null);
+            if (f == null) Polycore.LOGGER.warn("[Polycore] conflictForcedOff: unknown optimization \"{}\" (known: {})", id,
+                    Arrays.toString(Feature.values()));
+            else {
+                found.put(f, "off by config (conflictForcedOff)");
+                Polycore.LOGGER.warn("[Polycore] {} is off by config (conflictForcedOff).", f.label);
+            }
+        }
+        return Collections.unmodifiableMap(found);
     }
 
     private static final String TABLE = "polycore-spots.json";
@@ -235,9 +258,9 @@ public final class Conflicts {
         return UnaryOperator.identity();
     }
 
-    /** "modid also changes Class.method" for the first other mod changing one of the spot's methods, or null. */
+    /** "modid also changes Class.method" for the first other, not ignored, mod changing one of the spot's methods, or null. */
     @Nullable
-    private static String otherModTouching(Live spot) {
+    private static String otherModTouching(Live spot, Set<String> ignored, Feature feature) {
         try {
             // Loading the class (without running it) applies every mod's mixins and fills Mixin's metadata.
             Class.forName(spot.owner().replace('/', '.'), false, Conflicts.class.getClassLoader());
@@ -250,8 +273,10 @@ public final class Conflicts {
                 if (method != null) {
                     String mojang = spot.mojang().owner();
                     String mixinClass = mixin.getClassName().substring(mixin.getClassName().lastIndexOf('.') + 1);
-                    return modName(config) + " also changes " + mojang.substring(mojang.lastIndexOf('/') + 1)
+                    String why = modName(config) + " also changes " + mojang.substring(mojang.lastIndexOf('/') + 1)
                             .replace('$', '.') + "." + spot.toMojang().getOrDefault(method, method) + " (mixin " + mixinClass + ")";
+                    if (!ignored.contains(modName(config).toLowerCase(java.util.Locale.ROOT))) return why;
+                    Polycore.LOGGER.info("[Polycore] {} stays on: {}, ignored by config (conflictIgnoredMods)", feature.label, why);
                 }
             }
         } catch (Throwable t) {

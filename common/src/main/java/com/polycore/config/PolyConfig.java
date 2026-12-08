@@ -62,6 +62,11 @@ public final class PolyConfig {
         public int guardSpawnPercent = 50;
         public boolean guardSimDistance = false;
         public int guardSimDistanceMin = 6;
+
+        /** Mods (as named in the console's conflict lines) whose mixins never turn an optimization off. */
+        public java.util.List<String> conflictIgnoredMods = new java.util.ArrayList<>();
+        /** Conflicts.Feature names (e.g. FAST_AQUIFER) kept off whatever the conflict check finds. */
+        public java.util.List<String> conflictForcedOff = new java.util.ArrayList<>();
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -129,6 +134,19 @@ public final class PolyConfig {
         d.guardMobAiDistance = clamp(d.guardMobAiDistance, 32, 256);
         d.guardSpawnPercent = clamp(d.guardSpawnPercent, 10, 90);
         d.guardSimDistanceMin = clamp(d.guardSimDistanceMin, 2, 32);
+        d.conflictIgnoredMods = cleanList(d.conflictIgnoredMods, false);
+        d.conflictForcedOff = cleanList(d.conflictForcedOff, true);
+    }
+
+    /** Trimmed, lower case (upper for feature names), no blank entry, no duplicate; null becomes an empty list. */
+    public static java.util.List<String> cleanList(@javax.annotation.Nullable java.util.List<String> in, boolean upper) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        if (in != null) for (String v : in) {
+            if (v == null || v.isBlank()) continue;
+            String t = v.strip();
+            out.add(upper ? t.toUpperCase(java.util.Locale.ROOT) : t.toLowerCase(java.util.Locale.ROOT));
+        }
+        return new java.util.ArrayList<>(out);
     }
 
     public static int clamp(int v, int min, int max) {

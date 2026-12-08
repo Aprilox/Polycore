@@ -187,6 +187,7 @@ public final class PolyCommands {
 
     private static int reload(CommandContext<CommandSourceStack> c) {
         PolyConfig.load();
+        com.polycore.util.Conflicts.rescan();
         Settings.applyRuntime();
         Notifier.send(c.getSource(), Notifier.Level.SUCCESS, "Config reloaded", PolyConfig.file().getFileName().toString());
         return 1;

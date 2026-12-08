@@ -349,6 +349,37 @@ public final class PolyTests {
             helper.assertTrue(com.polycore.util.Conflicts.applied("net/minecraft/world/entity/item/ItemEntity").contains("ItemEntitySelfTestMixin"),
                     "The '*' self-test mixin must be applied for this check to mean something");
         }
+        conflictExceptions(helper, selfTest);
         helper.succeed();
+    }
+
+    /** conflictIgnoredMods / conflictForcedOff in polycore.json, applied again by Conflicts.rescan() (/polycore reload). */
+    private static void conflictExceptions(GameTestHelper helper, boolean selfTest) {
+        helper.assertTrue(PolyConfig.cleanList(java.util.Arrays.asList(" Create", "create", null, "", "C2ME"), false)
+                .equals(java.util.List.of("create", "c2me")), "Mod list cleaned: trimmed, lower case, no blank, no duplicate");
+        helper.assertTrue(PolyConfig.cleanList(null, true).isEmpty(), "A missing list reads as empty");
+        helper.assertTrue(PolyConfig.cleanList(java.util.List.of("fast_aquifer"), true).equals(java.util.List.of("FAST_AQUIFER")),
+                "Feature names read in upper case");
+        PolyConfig.Data cfg = PolyConfig.get();
+        java.util.List<String> keepIgnored = cfg.conflictIgnoredMods, keepOff = cfg.conflictForcedOff;
+        try {
+            cfg.conflictIgnoredMods = java.util.List.of("polycore-selftest");
+            cfg.conflictForcedOff = java.util.List.of("FAST_AQUIFER");
+            java.util.Map<com.polycore.util.Conflicts.Feature, String> now = com.polycore.util.Conflicts.rescan();
+            String aquifer = com.polycore.optim.Optimization.FAST_AQUIFER.blockReason();
+            helper.assertTrue(aquifer != null && aquifer.contains("off by config"), "conflictForcedOff turns fast aquifers off, got " + aquifer);
+            if (selfTest) helper.assertTrue(!now.containsKey(com.polycore.util.Conflicts.Feature.SIM_DISTANCE),
+                    "An ignored mod no longer turns the simulation distance off: " + now);
+            cfg.conflictIgnoredMods = java.util.List.of();
+            cfg.conflictForcedOff = java.util.List.of();
+            now = com.polycore.util.Conflicts.rescan();
+            helper.assertTrue(com.polycore.optim.Optimization.FAST_AQUIFER.blockReason() == null, "Fast aquifers back on once the list is empty");
+            if (selfTest) helper.assertTrue(now.containsKey(com.polycore.util.Conflicts.Feature.SIM_DISTANCE),
+                    "Without the exception the self-test mod turns the simulation distance off again");
+        } finally {
+            cfg.conflictIgnoredMods = keepIgnored;
+            cfg.conflictForcedOff = keepOff;
+            com.polycore.util.Conflicts.rescan();
+        }
     }
 }
