@@ -196,7 +196,7 @@ range has its own branch, named after its newest version (`mc/<version>`; `main`
 named after its range, `polycore-<loader>-<first>-<last>-<version>.jar` (`polycore-<loader>-<mc>-<version>.jar` for a
 single version), and declares exactly the versions where a real server was tested and the world generation matched
 vanilla (`/polycore hash`, optimizations on and off). New features are made on `main` first, then carried to the
-range branches. Every jar is the same Polycore version (0.5.0); only the Minecraft range and the loader differ.
+range branches. Every jar is the same Polycore version (0.5.1); only the Minecraft range and the loader differ.
 
 **Available** means published, **in progress** built and tested but not published yet, **planned** not ported yet.
 
