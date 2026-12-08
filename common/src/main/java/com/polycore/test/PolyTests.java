@@ -199,6 +199,13 @@ public final class PolyTests {
         LagCapture.reset(); // a slow world generation tick may have started a 30 s automatic analysis
         boolean started = LagCapture.start(1, null, false);
         assertTrue(helper, started, "The analysis must start");
+        // Another mod's ticker may have no position: finishing the analysis used to crash the server (NPE in finish).
+        LagCapture.blockEntity(helper.getLevel(), new net.minecraft.world.level.block.entity.TickingBlockEntity() {
+            public void tick() {}
+            public boolean isRemoved() { return false; }
+            public BlockPos getPos() { return null; }
+            public String getType() { return "polycore:no_position"; }
+        }, 1_000_000L);
         helper.succeedWhen(() -> {
             assertFalse(helper, LagCapture.running(), "Analysis still running");
             CompoundTag last = LagCapture.last();
