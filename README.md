@@ -185,6 +185,18 @@ noted in the console ("compatible"); a mod that replaces the same code, or any c
 it (fast aquifers, far mob AI, parallel stages, simulation distance), still turns it off. The tools (analyzer, pre-generation, benchmark) always work. To keep an
 optimization on next to a mod you know is compatible, or to keep one off, see [Exceptions](#exceptions).
 
+**Tested in modpacks (0.6.0).** Dedicated server and production client, with no mixin error or crash and the same
+terrain with and without the optimizations:
+
+| Pack | Loader | What Polycore turned off, and why |
+|---|---|---|
+| A private 109-mod Create 6 pack (Create Aeronautics, Big Cannons, FTB, KubeJS, Clumps...) | NeoForge 1.21.1 | XP orb merging (Clumps does it) |
+| [Asphalt](https://modrinth.com/modpack/asphalt) 2.0.0 (C2ME, Lithium, VMP, ModernFix...) | Fabric 26.3 | worldgen pool, fast aquifers, simulation distance (C2ME); item merging (Lithium); mob spawn limit (VMP) |
+| [Create Live 5](https://modrinth.com/modpack/create-live-5) 1.3.2.1 (Create 0.5.1 and about 18 add-ons, KubeJS, Clumps...) | Forge 1.20.1 | XP orb merging (Clumps does it) |
+
+Next to C2ME, generation is C2ME's own and Polycore adds no speed-up to it. Other packs are not tested; the
+conflict check above applies to them the same way.
+
 ## Building from source
 
 Ready-made jars are attached to each [GitHub release](https://github.com/Aprilox/Polycore/releases) (and published on
