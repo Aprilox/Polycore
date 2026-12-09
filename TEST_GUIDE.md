@@ -1,6 +1,6 @@
-# Guide de test — Polycore 0.5.1
+# Guide de test — Polycore 0.6.0
 
-Polycore 0.5.1 existe pour Minecraft 1.18.2 → 26.3, sur NeoForge, Fabric et Forge : 44 jars, un par loader et par
+Polycore 0.6.0 existe pour Minecraft 1.18.2 → 26.3, sur NeoForge, Fabric et Forge : 44 jars, un par loader et par
 plage de versions. Le tableau jar → versions est dans `deliverable/README.md`, les jars eux-mêmes dans
 `deliverable/` (ou sur CurseForge / Modrinth).
 
@@ -25,6 +25,7 @@ plage de versions. Le tableau jar → versions est dans `deliverable/README.md`,
 | `/polycore pregen start 32` · `stop` · `status` | Prégénération autour du joueur |
 | `/polycore lag analyze 30` | Analyse détaillée du lag |
 | `/polycore toggle <id> false` · `/polycore reload` | Coupe une optimisation ; relit `config/polycore.json` |
+| `/polycore exception <conflicts\|forceoff\|guard> <add\|remove\|list> [valeur]` | Exceptions (0.6.0) : mod ignoré par la détection de conflits, optimisation forcée à off, mod ou entité exclu du TPS Guard |
 
 Liste complète : section *Commands* du `README.md`.
 
@@ -35,7 +36,7 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
 - [ ] **Serveur seul** : le serveur démarre et s'arrête (`/stop`) sans erreur ; `/polycore` dans la console affiche le
       résumé ; un joueur **sans** Polycore se connecte, et `/polycore` (opérateur) ouvre le menu en coffre.
 - [ ] **Client + serveur** : la touche K ouvre le menu ; pages *This game* et *Server* (tableau de bord, Optimizations,
-      TPS Guard, Tools, Reports, Settings) lisibles en 1920×1080 **et** dans une petite fenêtre ; un réglage changé dans
+      TPS Guard, Tools, Reports, Settings, Exceptions) lisibles en 1920×1080 **et** dans une petite fenêtre ; un réglage changé dans
       le menu est gardé après redémarrage.
 - [ ] **HUD** : activé dans les préférences, il affiche TPS, chunks/s et temps de tick en haut à gauche.
 - [ ] **Client Polycore sur un serveur sans Polycore** : connexion normale, les pages serveur expliquent que le serveur
@@ -48,6 +49,27 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       serveur rame.
 - [ ] **Analyseur de lag et TPS Guard** : beaucoup d'entités (ex. 500 poulets) → l'analyse détaillée les liste avec
       leurs coordonnées, la téléportation fonctionne ; le TPS Guard active ses mesures puis les retire quand ça va mieux.
+- [ ] **Exceptions (0.6.0)** : en opérateur, `/polycore exception forceoff add` (Tab propose les optimisations) puis
+      une optimisation, ex. `ITEM_MERGE` (fusion d'items) → elle passe à « off by config » dans la console et sur la page *Optimizations*
+      du menu, sans redémarrage ; `/polycore exception guard add minecraft:villager` puis beaucoup de villageois → le
+      TPS Guard ne les ralentit ni ne les fusionne ; `/polycore exception conflicts add <mod>` (Tab propose les mods
+      chargés). La page **Exceptions** du menu montre les trois listes ; `config/polycore.json` les contient après
+      redémarrage ; `remove` et `list` font ce qu'ils disent. Un `polycore.json` de la 0.5.1 est relu sans perte.
+- [ ] **Conflits compatibles (0.6.0)** : avec un mod qui ajoute seulement du code à côté d'une optimisation (ex.
+      Clumps pour la fusion d'items : il remplace la fusion d'XP), l'optimisation non remplacée reste allumée et la
+      console écrit « compatible » ; l'optimisation réellement remplacée est coupée avec la raison (type de changement
+      et nom du mod). Avec C2ME (Fabric), le pool de génération, les aquifères rapides et la distance de simulation se
+      coupent, chacun avec sa raison.
+- [ ] **Exception proposée par l'analyseur (0.6.0)** : un seul mod ou type d'entité qui prend la moitié du temps (ex.
+      500 poulets) → `/polycore lag analyze 30` affiche la commande `/polycore exception guard add minecraft:chicken`,
+      avec un bouton Copier dans le menu ; rien n'est appliqué tant qu'on ne la lance pas.
+- [ ] **Petite machine (0.6.0)** : serveur lancé avec `-XX:ActiveProcessorCount=1` → la console et le menu affichent
+      « single core: parallel generation off, no gain », le monde se génère normalement ; avec 2 cœurs, la génération
+      parallèle reste allumée.
+- [ ] **Gains (0.6.0 = 0.5.1)** : `/polycore bench 8` montre la génération plus rapide que sans Polycore (environ 50 %
+      sur une machine à plusieurs cœurs) ; pas de gain supplémentaire à attendre par rapport à la 0.5.1.
+- [ ] **Pré-génération sur un serveur vide** (1.21.2 et plus, 0.6.0) : `polycore pregen start 32` lancé depuis la
+      console sans joueur connecté va au bout à vitesse normale, puis le serveur se remet en pause.
 - [ ] **Analyse de lag avec un mod à tickers sans position** (correctif 0.5.1, rapport CurseForge du 2026-12-07) :
       serveur dédié NeoForge 26.3 (puis une version de chaque loader) avec un mod technique qui ajoute des blocs à
       ticker (machines, tuyaux…) ; poser plusieurs de ces blocs, lancer `/polycore lag analyze 30` → le serveur ne
@@ -58,7 +80,7 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       Forge 1.19 (MixinExtras fusionné, jar 1.19–1.19.2), Forge 1.20.3 (jar 1.20.2–1.20.4), Forge 1.21 (jar 1.21–1.21.1),
       Forge 1.21.6 et 1.21.7 (HUD dans la couche du chat, jar 1.21.6–1.21.8), Forge 1.21.9 (`/stop` s'arrête bien, jar
       1.21.9–1.21.10), NeoForge 1.21.6 (réseau du menu, jar 1.21.6–1.21.8), NeoForge 1.20.2 et 1.20.3 (nouveau jar
-      `polycore-neoforge-1.20.2-1.20.3-0.5.1.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
+      `polycore-neoforge-1.20.2-1.20.3-0.6.0.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
 - [ ] **Mauvaise version** : un jar posé sur une version hors de sa plage est refusé proprement par le loader
       (message clair, pas de crash au milieu du jeu).
 - [ ] **Fabric sans Fabric API** : le loader refuse de démarrer et nomme la dépendance manquante.
