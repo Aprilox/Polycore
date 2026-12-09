@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.0
+
+- **Exceptions in the config.** Three lists of `config/polycore.json` decide what Polycore leaves alone:
+  `conflictIgnoredMods` (that mod's changes never turn an optimization off), `conflictForcedOff` (keeps an
+  optimization off whatever the check finds; the menu and the console say "off by config") and `guardExclusions`
+  (a mod ID such as `create`, or one entity or item ID such as `minecraft:villager`: the TPS Guard never slows or
+  merges them). Operators edit them with `/polycore exception <conflicts|forceoff|guard> <add|remove|list> [value]`
+  (suggestions for loaded mods, optimizations and entity types), saved and applied at once, without a restart. A
+  new **Exceptions** page of the menu shows the three lists.
+- **Fewer conflicts with other mods.** Polycore now decides from the kind of change another mod makes to the same
+  code, instead of turning the optimization off for any change. A change that simply runs alongside Polycore's hook (for example an `@Inject` next to item
+  or XP merging, the worldgen pool or the spawn limit) keeps the optimization on and is only noted in the console
+  ("compatible"). A mod that replaces the same code (`@Overwrite`, `@Redirect`, `@ModifyConstant`...), or a change
+  to code Polycore itself replaces (fast aquifers, far mob AI, parallel stages, simulation distance), still turns
+  it off, and the reason now names the kind of change.
+- **The lag analyzer suggests the fix.** When one mod or one entity type takes at least half of the measured time
+  (2 ms per tick or more), the analysis shows the exact command: `/polycore exception conflicts add <mod>` if that
+  mod also turns a Polycore optimization off, otherwise `/polycore exception guard add <id>`. It shows in the menu
+  (with a Copy button), the console, the chat of whoever asked and the report; it is never applied by itself.
+- **Small machines.** Measured on 1 and 2 cores: on a single core, parallel generation gains nothing and makes tick
+  spikes higher, so the worldgen pool and the parallel stages are now off by default below 2 cores (`parallelMinCores`
+  in `polycore.json`, or `/polycore set parallelGeneration.minCores`, 1 to 64; the menu and the console say "single core: parallel generation off, no
+  gain"). Fast aquifers and everything else stay on. On 2 cores parallel generation still wins and stays on.
+- **Performance: measured, no speed change to expect.** Profiled on a dedicated NeoForge 26.3 server (20 threads):
+  Polycore's own cost is under 1% of the server tick, and chunk generation stays about 50% faster than vanilla in
+  the A/B benchmark, as in 0.5.1. The only cost found inside Polycore is gone: the fast aquifers no longer look up
+  the conflict check for every air block (1.6% of the generation threads' time, too small to show in the benchmark);
+  the answer is cached and updated by `/polycore reload` and `/polycore exception`. Same world as before, checked by
+  the parity fingerprint.
+
 ## 0.5.1
 
 - **Fixed:** a dedicated server could crash at the end of a lag analysis (`NullPointerException` in

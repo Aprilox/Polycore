@@ -62,6 +62,11 @@ public final class PolycoreGameTests {
         PolyTests.guardNeverSlowsProtectedMobs(helper);
     }
 
+    @GameTest(structure = "polycore:empty", environment = "polycore:h_guard_exclusions", maxTicks = 400)
+    public void guardExclusionsLeaveListedAlone(GameTestHelper helper) {
+        PolyTests.guardExclusionsLeaveListedAlone(helper);
+    }
+
     @GameTest(structure = "polycore:empty", environment = "polycore:f_aquifer", maxTicks = 400000)
     public void fastAquifersMatchVanilla(GameTestHelper helper) {
         PolyTests.fastAquifersMatchVanilla(helper);
