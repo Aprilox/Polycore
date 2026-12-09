@@ -49,6 +49,9 @@ public final class Polycore {
     public static void onServerStarting(MinecraftServer server) {
         PolyConfig.load();
         Conflicts.reasons(); // checked once, logged to the console
+        String few = PolyConfig.fewCoresReason();
+        if (few != null) LOGGER.info("[Polycore] {} (the other optimizations stay on; setting {} = 1 forces it on)",
+                few, com.polycore.settings.Settings.PARALLEL_MIN_CORES);
     }
 
     public static void onServerTickStart(MinecraftServer server) {

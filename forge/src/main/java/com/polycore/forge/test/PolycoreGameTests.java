@@ -61,6 +61,11 @@ public final class PolycoreGameTests {
         PolyTests.guardNeverSlowsProtectedMobs(helper);
     }
 
+    @GameTest(template = "polycore:empty", batch = "h_guard_exclusions", timeoutTicks = 400)
+    public static void guardExclusionsLeaveListedAlone(GameTestHelper helper) {
+        PolyTests.guardExclusionsLeaveListedAlone(helper);
+    }
+
     @GameTest(template = "polycore:empty", batch = "f_aquifer", timeoutTicks = 400000)
     public static void fastAquifersMatchVanilla(GameTestHelper helper) {
         PolyTests.fastAquifersMatchVanilla(helper);
