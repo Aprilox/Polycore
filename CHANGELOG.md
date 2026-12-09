@@ -29,6 +29,11 @@
   the conflict check for every air block (1.6% of the generation threads' time, too small to show in the benchmark);
   the answer is cached and updated by `/polycore reload` and `/polycore exception`. Same world as before, checked by
   the parity fingerprint.
+- **Tested in a modpack.** On a dedicated NeoForge 1.21.1 server running a 109-mod Create pack (Create 6, Create
+  Aeronautics, Create Big Cannons, FTB Chunks, KubeJS, Clumps...) and its production client: no mixin error or crash,
+  the same terrain with and without the optimizations, and the only optimization turned off is XP orb merging, because
+  Clumps already does it. In one run each, 256 forced chunks were generated in 10 s with Polycore and 21 s without, with
+  a worst tick of 81 ms instead of 179 ms.
 
 ## 0.5.1
 
