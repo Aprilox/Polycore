@@ -45,6 +45,7 @@ public final class PolyScreen extends Screen {
             new Nav("server.lag", "Lag analyzer", "SERVER"),
             new Nav("server.guard", "TPS Guard", "SERVER"),
             new Nav("server.optimizations", "Optimizations", "SERVER"),
+            new Nav("server.exceptions", "Exceptions", "SERVER"),
             new Nav("server.profiler", "Profiler", "SERVER"),
             new Nav("server.tools", "Tools", "SERVER"),
             new Nav("server.reports", "Reports", "SERVER"),
@@ -298,6 +299,7 @@ public final class PolyScreen extends Screen {
                 ListTag set = s.getListOrEmpty("settings");
                 for (int i = 0; i < set.size(); i++) sb.append(set.getCompoundOrEmpty(i).get("value"));
             }
+            case "server.exceptions" -> sb.append(s.getCompoundOrEmpty("exceptions"));
             case "server.reports" -> sb.append(s.getListOrEmpty("reports").size()).append(selectedReport);
             case "server.profiler" -> sb.append(s.getListOrEmpty("steps").size());
             case "server.lag" -> {
@@ -524,6 +526,7 @@ public final class PolyScreen extends Screen {
         }
         return switch (page) {
             case "server.optimizations" -> pageOptimizations(s, y);
+            case "server.exceptions" -> pageExceptions(s, y);
             case "server.lag" -> pageLag(s, y);
             case "server.guard" -> pageGuard(s, y);
             case "server.profiler" -> pageProfiler(s, y);
@@ -870,6 +873,22 @@ public final class PolyScreen extends Screen {
     }
 
     private int lastAnalysis(CompoundTag a, boolean edit, int y) {
+        // The exception the analysis suggests, first: shown and copied, never applied by Polycore
+        CompoundTag tip = a.getCompoundOrEmpty("suggest");
+        if (!tip.isEmpty()) {
+            String command = tip.getStringOr("command", "");
+            int tw = contentW - 2 * PAD - 70;
+            int h = 34 + wrapLines(tip.getStringOr("why", ""), tw) * 10;
+            card(contentX, y, contentW, h);
+            text("Suggested exception (not applied)", contentX + PAD, y + 6, Theme.AMBER);
+            int ty = wrapped(tip.getStringOr("why", ""), contentX + PAD, y + 20, tw, Theme.MUTED);
+            text(command, contentX + PAD, ty + 2, Theme.TEXT);
+            button(contentX + contentW - PAD - 60, y + 3, 60, "Copy", Widgets.Style.NEUTRAL, true, null, () -> {
+                Minecraft.getInstance().keyboardHandler.setClipboard(command);
+                ClientBridge.localNotify("SUCCESS", "Copied", command);
+            });
+            y += h + GAP;
+        }
         // Costliest sources, with a teleport button for operators
         ListTag top = a.getListOrEmpty("top");
         int rowH = 17;
@@ -1027,6 +1046,38 @@ public final class PolyScreen extends Screen {
             cy = wrapped(c.getStringOr("feature", "") + ": " + c.getStringOr("reason", ""), contentX + PAD, cy, contentW - 2 * PAD, Theme.AMBER);
         }
         wrapped(note, contentX + PAD, cy + 4, contentW - 2 * PAD, Theme.DIM);
+        return y + h;
+    }
+
+    // ---- Exceptions (read-only: changed with /polycore exception or in polycore.json)
+
+    private int pageExceptions(CompoundTag s, int y) {
+        y = title("Exceptions", y);
+        CompoundTag ex = s.getCompoundOrEmpty("exceptions");
+        String[][] lists = {
+                {"conflicts", "Mods that never turn an optimization off", "conflictIgnoredMods", "<mod>"},
+                {"forceoff", "Optimizations kept off", "conflictForcedOff", "<optimization>"},
+                {"guard", "Left alone by the TPS Guard", "guardExclusions", "<mod or entity/item ID>"}};
+        int tw = contentW - 2 * PAD;
+        for (String[] l : lists) {
+            ListTag items = ex.getListOrEmpty(l[0]);
+            StringBuilder body = new StringBuilder();
+            for (int i = 0; i < items.size(); i++) body.append(i == 0 ? "" : ", ").append(items.getStringOr(i, ""));
+            String shown = items.isEmpty() ? "None" : body.toString();
+            String cmd = "/polycore exception " + l[0] + " add/remove " + l[3];
+            int h = 20 + wrapLines(shown, tw) * 10 + 4 + wrapLines(cmd, tw) * 10 + 6;
+            card(contentX, y, contentW, h);
+            text(l[1], contentX + PAD, y + 6, Theme.TEXT);
+            text(l[2], contentX + contentW - PAD - font.width(l[2]), y + 6, Theme.DIM);
+            int cy = wrapped(shown, contentX + PAD, y + 20, tw, items.isEmpty() ? Theme.MUTED : Theme.AMBER);
+            wrapped(cmd, contentX + PAD, cy + 4, tw, Theme.DIM);
+            y += h + GAP;
+        }
+        String note = "Read-only here. Operators change these lists with the commands above (saved to polycore.json and applied "
+                + "at once), or edit polycore.json then run /polycore reload.";
+        int h = 2 * PAD + wrapLines(note, tw) * 10;
+        card(contentX, y, contentW, h);
+        wrapped(note, contentX + PAD, y + PAD, tw, Theme.MUTED);
         return y + h;
     }
 

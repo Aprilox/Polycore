@@ -9,13 +9,14 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * TPS Guard, item merging: items look for stacks to merge with within 2 blocks instead of half a block.
+ * TPS Guard, item merging: items look for stacks to merge with within 2 blocks instead of half a block (not
+ * the items or mods listed in guardExclusions).
  */
 @Mixin(ItemEntity.class)
 abstract class ItemEntityMixin {
 
     @WrapOperation(method = "mergeWithNeighbours", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/AABB;inflate(DDD)Lnet/minecraft/world/phys/AABB;"))
     private AABB polycore$mergeRadius(AABB box, double x, double y, double z, Operation<AABB> original) {
-        return TpsGuard.itemMergeActive() ? original.call(box, 2.0, y, 2.0) : original.call(box, x, y, z);
+        return TpsGuard.itemMergeActive() && !TpsGuard.excluded((ItemEntity) (Object) this) ? original.call(box, 2.0, y, 2.0) : original.call(box, x, y, z);
     }
 }
