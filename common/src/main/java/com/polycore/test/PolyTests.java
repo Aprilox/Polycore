@@ -410,6 +410,7 @@ public final class PolyTests {
                     "The '*' self-test mixin must be applied for this check to mean something");
         }
         conflictExceptions(helper, selfTest);
+        exceptionCommand(helper);
         helper.succeed();
     }
 
@@ -439,6 +440,56 @@ public final class PolyTests {
         } finally {
             cfg.conflictIgnoredMods = keepIgnored;
             cfg.conflictForcedOff = keepOff;
+            com.polycore.util.Conflicts.rescan();
+        }
+    }
+
+    /** /polycore exception: add, list then remove, from the console, saved to polycore.json and applied at once. */
+    private static void exceptionCommand(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var src = server.createCommandSourceStack().withSuppressedOutput();
+        var dispatcher = server.getCommands().getDispatcher();
+        PolyConfig.Data cfg = PolyConfig.get();
+        java.util.List<String> keepOff = cfg.conflictForcedOff, keepGuard = cfg.guardExclusions;
+        java.util.function.ToIntFunction<String> run = cmd -> {
+            try {
+                return dispatcher.execute(cmd, src);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalStateException(cmd + ": " + e.getMessage(), e);
+            }
+        };
+        try {
+            cfg.conflictForcedOff = java.util.List.of();
+            cfg.guardExclusions = java.util.List.of();
+            int before = run.applyAsInt("polycore exception forceoff list");
+            helper.assertTrue(before == 0, "Empty forceoff list must list 0, got " + before);
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff add fast_aquifer") == 1, "forceoff add must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff list") == 1, "forceoff list must show the added value");
+            String aquifer = com.polycore.optim.Optimization.FAST_AQUIFER.blockReason();
+            helper.assertTrue(aquifer != null && aquifer.contains("off by config"), "Added by command, applied at once: " + aquifer);
+            String saved;
+            try {
+                saved = java.nio.file.Files.readString(PolyConfig.file());
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(saved.contains("\"FAST_AQUIFER\""), "The command saved polycore.json");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff add FAST_AQUIFER") == 0, "Adding twice must be refused");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff add NOT_A_FEATURE") == 0, "Unknown optimization must be refused");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff remove FAST_AQUIFER") == 1, "forceoff remove must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff list") == 0, "forceoff list empty after remove");
+            helper.assertTrue(com.polycore.optim.Optimization.FAST_AQUIFER.blockReason() == null, "Removed by command, back on at once");
+            helper.assertTrue(run.applyAsInt("polycore exception guard add minecraft:villager") == 1, "guard add with an ID must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception guard add Not Valid") == 0, "A guard rule with spaces must be refused");
+            helper.assertTrue(run.applyAsInt("polycore exception guard list") == 1, "guard list must show the added ID");
+            helper.assertTrue(run.applyAsInt("polycore exception guard remove minecraft:villager") == 1, "guard remove must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception conflicts add some-mod") == 1, "conflicts add must succeed");
+            helper.assertTrue(PolyConfig.get().conflictIgnoredMods.contains("some-mod"), "conflicts add stored the mod");
+            helper.assertTrue(run.applyAsInt("polycore exception conflicts remove some-mod") == 1, "conflicts remove must succeed");
+        } finally {
+            PolyConfig.get().conflictForcedOff = keepOff;
+            PolyConfig.get().guardExclusions = keepGuard;
+            PolyConfig.save();
             com.polycore.util.Conflicts.rescan();
         }
     }

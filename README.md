@@ -75,7 +75,7 @@ Press **K**, or type `/polycore` (alias `/pc`).
 
 - **This game**: FPS, memory, connection, and your own preferences (toasts, HUD overlay, refresh rate). Always
   editable.
-- **Server**: live dashboard, optimizations, profiler, tools, reports and server settings.
+- **Server**: live dashboard, optimizations, exceptions, profiler, tools, reports and server settings.
 
 | Situation | What you get |
 |---|---|
@@ -129,6 +129,8 @@ More pages: [this game](branding/screenshots/menu-client-overview.png), [prefere
 | `/polycore pregen start <radius> [concurrency]` · `stop` · `status` | operators | Pre-generation around you |
 | `/polycore bench [radius]` | operators | A/B benchmark in fresh areas (use a test world) |
 | `/polycore hash [radius]` | operators | Parity fingerprint of the blocks around you |
+| `/polycore exception <conflicts\|forceoff\|guard> list` | everyone | Shows an exception list (Exceptions page, or text in the console) |
+| `/polycore exception <conflicts\|forceoff\|guard> <add\|remove> <value>` | operators | Edits an exception list (saved, applied at once) |
 | `/polycore reload` | operators | Reloads `config/polycore.json` |
 
 ## Configuration
@@ -137,13 +139,37 @@ More pages: [this game](branding/screenshots/menu-client-overview.png), [prefere
   `/polycore reload`.
 - Client: `config/polycore-client.json` (toasts, HUD, refresh rate).
 
+### Exceptions
+
+Three lists of `config/polycore.json` let you decide what Polycore leaves alone. The menu's **Exceptions** page
+shows them; operators change them with `/polycore exception` (saved and applied at once, no restart) or by
+editing the file followed by `/polycore reload`.
+
+| Key | Command | Effect |
+|---|---|---|
+| `conflictIgnoredMods` | `/polycore exception conflicts add <mod>` | That mod's changes never turn an optimization off (use the name the console's conflict line shows). Only for a mod you know is compatible. |
+| `conflictForcedOff` | `/polycore exception forceoff add <optimization>` | Keeps an optimization off whatever the check finds (`WORLDGEN_POOL`, `PARALLEL_STAGES`, `FAST_AQUIFER`, `ITEM_MERGE`, `XP_MERGE`, `MOB_AI`, `SPAWN_LIMIT`, `SIM_DISTANCE`); the menu and the console say "off by config". |
+| `guardExclusions` | `/polycore exception guard add <id>` | The TPS Guard never slows or merges these: a mod ID (`create`, all of its entities and items) or one entity or item ID (`minecraft:villager`). |
+
+Example (other keys left out):
+
+```json
+{
+  "guardEnabled": true,
+  "guardExclusions": ["create", "minecraft:villager"],
+  "conflictIgnoredMods": ["somemod"],
+  "conflictForcedOff": ["FAST_AQUIFER"]
+}
+```
+
 ## Compatibility
 
 Polycore only adds to Minecraft's code (it never replaces a method), and checks at every start which game methods
 other mods change. When another mod changes the same code as one of its optimizations, that optimization stays off,
 the menu (Optimizations, TPS Guard) and the console say which mod and which method, and operators get a toast when
 they join. Remove that mod and the optimization comes back by itself at the next start. No mod is checked by name:
-any mod that changes the same code is seen. The tools (analyzer, pre-generation, benchmark) always work.
+any mod that changes the same code is seen. The tools (analyzer, pre-generation, benchmark) always work. To keep an
+optimization on next to a mod you know is compatible, or to keep one off, see [Exceptions](#exceptions).
 
 ## Building from source
 
