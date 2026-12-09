@@ -11,7 +11,7 @@ Minecraft leaves most of your CPU cores idle. **Polycore** spreads the work acro
 - **Fast aquifers**: underground water and lava are decided for every air block; Polycore reuses the work shared by neighbouring blocks (noise stage about 10% faster).
 - **Parallel pre-generation**: `/polycore pregen start <radius>` keeps every core busy, skips existing chunks, and slows down by itself when the server lags.
 
-Measured on a 20-thread CPU: **28.6 → 67.4 chunks/s (+135%)**. Your gain depends on your CPU: the built-in A/B benchmark measures it on your own machine.
+Measured on a 20-thread CPU, dedicated NeoForge 26.3 server: **100 → 150 chunks/s (+50%)** in the built-in A/B benchmark, with Polycore's own cost under 1% of the server tick. Your gain depends on your CPU: the benchmark measures it on your own machine. On a single-core machine parallel generation gains nothing, so it stays off there by itself.
 
 ## Find what lags your server
 
@@ -32,11 +32,19 @@ It **never** touches the view distance. Every measure can be switched on or off 
 
 ## In-game menu
 
-Press **K** (or `/polycore`): live dashboard, lag analyzer, TPS Guard, optimizations, profiler, tools, reports and settings. Operators can change everything; other players get a read-only view. Players without the client mod get a chest menu. Feedback goes through toasts, never the chat. Optional compact HUD with TPS and tick time.
+Press **K** (or `/polycore`): live dashboard, lag analyzer, TPS Guard, optimizations, exceptions, profiler, tools, reports and settings. Operators can change everything; other players get a read-only view. Players without the client mod get a chest menu. Feedback goes through toasts, never the chat. Optional compact HUD with TPS and tick time.
 
 ## Plays nice with other mods
 
-Polycore never replaces Minecraft's code, it only adds to it. At every start it checks which game methods other mods change; if another mod changes the same code as one of Polycore's optimizations, that optimization stays off and the menu says which mod and why. Remove that mod and it comes back by itself.
+Polycore never overwrites Minecraft's methods, it hooks into them. At every start it checks which game methods other mods change. A change that simply runs alongside Polycore's keeps the optimization on; a mod that replaces the same code, or changes code Polycore itself takes over (fast aquifers, far mob AI, parallel stages), turns it off, and the menu says which mod, which method and why. Remove that mod and it comes back by itself.
+
+**Exceptions** (new in 0.6.0): in `config/polycore.json`, from the menu's Exceptions page or with `/polycore exception`, applied at once without a restart:
+
+- ignore a mod you know is compatible, so it never turns an optimization off;
+- keep an optimization off whatever the check finds;
+- keep the TPS Guard's AI slowing and item merging away from a mod or an entity type (`create`, `minecraft:villager`).
+
+When a lag analysis finds that one mod or one entity type takes at least half of the measured time, it suggests the exact command.
 
 Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Same seed and place, with or without Polycore, must give the same value.
 

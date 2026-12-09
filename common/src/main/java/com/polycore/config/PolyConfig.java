@@ -28,6 +28,8 @@ public final class PolyConfig {
         public int worldgenPoolPriority = 5;
 
         public boolean parallelStagesEnabled = true;
+        /** Below this many logical cores the pool and parallel stages stay off: no gain measured on 1 core (PERF-0.6.md). 1 = always on. */
+        public int parallelMinCores = 2;
         public boolean fastAquiferEnabled = true;
         /** Hash each new chunk after its carvers stage so /polycore hash can compare terrain across worlds. */
         public boolean parityRecordTerrain = true;
@@ -62,6 +64,13 @@ public final class PolyConfig {
         public int guardSpawnPercent = 50;
         public boolean guardSimDistance = false;
         public int guardSimDistanceMin = 6;
+        /** Entity, item or mod IDs ("create", "minecraft:villager") the TPS Guard never slows or merges. */
+        public java.util.List<String> guardExclusions = new java.util.ArrayList<>();
+
+        /** Mods (as named in the console's conflict lines) whose mixins never turn an optimization off. */
+        public java.util.List<String> conflictIgnoredMods = new java.util.ArrayList<>();
+        /** Conflicts.Feature names (e.g. FAST_AQUIFER) kept off whatever the conflict check finds. */
+        public java.util.List<String> conflictForcedOff = new java.util.ArrayList<>();
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -77,20 +86,35 @@ public final class PolyConfig {
         return Services.PLATFORM.configDir().resolve("polycore.json");
     }
 
-    /** Loads the file (creating it with defaults if missing). Never throws. */
-    public static synchronized void load() {
+    /**
+     * Loads the file (creating it with defaults if missing). Never throws. An unreadable file is never overwritten: it
+     * is copied to polycore.json.broken and the settings in memory stay (the defaults at startup). Returns that error,
+     * or null once loaded.
+     */
+    @javax.annotation.Nullable
+    public static synchronized String load() {
         Path f = file();
         Data loaded = null;
         if (Files.exists(f)) {
             try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
                 loaded = GSON.fromJson(r, Data.class);
             } catch (Exception e) {
-                Polycore.LOGGER.error("[Polycore] Could not read {}, using defaults", f, e);
+                String why = f.getFileName() + " cannot be read (" + e.getMessage() + "): nothing changed, "
+                        + "the settings in use are kept (the defaults at startup), file left as is";
+                try {
+                    Files.copy(f, f.resolveSibling("polycore.json.broken"), StandardCopyOption.REPLACE_EXISTING);
+                    why += " (copy in polycore.json.broken)";
+                } catch (IOException ignored) {
+                    // the original stays untouched anyway
+                }
+                Polycore.LOGGER.error("[Polycore] {}", why, e);
+                return why;
             }
         }
         data = loaded != null ? loaded : new Data();
         sanitize(data);
         save();
+        return null;
     }
 
     /** Writes the file atomically. */
@@ -121,6 +145,7 @@ public final class PolyConfig {
         d.pregenSaveEvery = clamp(d.pregenSaveEvery, 0, 1_000_000);
         d.pregenTimeoutSeconds = clamp(d.pregenTimeoutSeconds, 10, 3600);
         d.benchDefaultRadius = clamp(d.benchDefaultRadius, 2, 64);
+        d.parallelMinCores = clamp(d.parallelMinCores, 1, 64);
         d.benchBaselineConcurrency = clamp(d.benchBaselineConcurrency, 1, 4096);
         d.lagThresholdMs = clamp(d.lagThresholdMs, 20, 1000);
         d.lagCaptureSeconds = clamp(d.lagCaptureSeconds, 5, 300);
@@ -129,6 +154,20 @@ public final class PolyConfig {
         d.guardMobAiDistance = clamp(d.guardMobAiDistance, 32, 256);
         d.guardSpawnPercent = clamp(d.guardSpawnPercent, 10, 90);
         d.guardSimDistanceMin = clamp(d.guardSimDistanceMin, 2, 32);
+        d.conflictIgnoredMods = cleanList(d.conflictIgnoredMods, false);
+        d.conflictForcedOff = cleanList(d.conflictForcedOff, true);
+        d.guardExclusions = cleanList(d.guardExclusions, false);
+    }
+
+    /** Trimmed, lower case (upper for feature names), no blank entry, no duplicate; null becomes an empty list. */
+    public static java.util.List<String> cleanList(@javax.annotation.Nullable java.util.List<String> in, boolean upper) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        if (in != null) for (String v : in) {
+            if (v == null || v.isBlank()) continue;
+            String t = v.strip();
+            out.add(upper ? t.toUpperCase(java.util.Locale.ROOT) : t.toLowerCase(java.util.Locale.ROOT));
+        }
+        return new java.util.ArrayList<>(out);
     }
 
     public static int clamp(int v, int min, int max) {
@@ -147,6 +186,13 @@ public final class PolyConfig {
     public static int poolThreads() {
         int v = data.worldgenPoolThreads;
         return v <= 0 ? autoPoolThreads() : clamp(v, 1, cores());
+    }
+
+    /** Why parallel generation is off on this machine (too few cores), or null. */
+    public static String fewCoresReason() {
+        int c = cores();
+        if (c >= data.parallelMinCores) return null;
+        return c == 1 ? "single core: parallel generation off, no gain" : c + " cores: parallel generation off (below parallelMinCores = " + data.parallelMinCores + ")";
     }
 
     public static int autoPregenConcurrency() {

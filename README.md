@@ -38,9 +38,15 @@ Chunk generation is optimized first. Other parts of the game follow, as long as 
 | **Fast aquifers** | Underground water and lava are decided for every air block. Polycore reuses the work shared by neighbouring blocks: aquifers about 25% faster, noise stage about 10% faster, same world. |
 | **Parallel pre-generation** | Pre-generates an area with every core busy (cores × 8 chunks in flight, versus 32 for `/neoforge generate`). The "Keep TPS stable" mode slows down by itself when the server starts to lag. |
 
-Polycore never uses more threads than the machine has logical cores.
+Polycore never uses more threads than the machine has logical cores. On a single-core machine, parallel generation
+gains nothing and makes tick spikes higher, so the worldgen pool and the parallel stages stay off below 2 cores
+(`parallelMinCores` in `polycore.json`, or `/polycore set parallelGeneration.minCores`, 1 to 64; the menu and the
+console say why). Fast aquifers stay on. On 2 cores parallel generation still gained in our runs, so it stays on.
 
-Measured on a 20-thread CPU (radius 16): **28.6 → 67.4 chunks/s (+135%)**, average tick time 30 → 10 ms.
+Measured on a 20-thread CPU, dedicated NeoForge 26.3 server, built-in A/B benchmark (`/polycore bench 16`, twelve
+runs of 0.5.1 and 0.6.0, which perform the same): **100 → 150 chunks/s (+50%)**, with about ±10% from one run to the
+next. Polycore's own cost stays under 1% of the server tick, and the world is identical
+([parity fingerprint](#checking-vanilla-parity)). Your gain depends on your CPU: run the benchmark on your own machine.
 
 ## TPS Guard
 
@@ -66,7 +72,12 @@ Each measure and its setting can be switched from the menu (Server > TPS Guard) 
 - **Lag analyzer**: where each tick's time goes (chunks, mob spawning, redstone, entities, block entities, network,
   autosave, other mods), the real TPS and a log of lag spikes. A detailed analysis times every entity and block
   entity and lists the costliest ones with their coordinates; operators can teleport to them. It can start by
-  itself when the server lags, and operators can opt in to lag alerts.
+  itself when the server lags, and operators can opt in to lag alerts. When one mod or one entity type takes at
+  least half of the measured time (2 ms per tick or more), the analysis suggests the matching
+  [exception](#exceptions): `/polycore exception conflicts add <mod>` if that mod also turns a Polycore optimization
+  off, otherwise `/polycore exception guard add <mod:entity>` (or `<mod>`) for when the TPS Guard must leave it
+  alone. The suggestion shows in the menu (with a Copy button), the console and the report; it is never applied
+  by itself.
 - **Reports**: every benchmark, fingerprint and lag analysis is saved in `polycore-reports/`.
 
 ## In-game menu
@@ -75,7 +86,7 @@ Press **K**, or type `/polycore` (alias `/pc`).
 
 - **This game**: FPS, memory, connection, and your own preferences (toasts, HUD overlay, refresh rate). Always
   editable.
-- **Server**: live dashboard, optimizations, profiler, tools, reports and server settings.
+- **Server**: live dashboard, optimizations, exceptions, profiler, tools, reports and server settings.
 
 | Situation | What you get |
 |---|---|
@@ -129,6 +140,8 @@ More pages: [this game](branding/screenshots/menu-client-overview.png), [prefere
 | `/polycore pregen start <radius> [concurrency]` · `stop` · `status` | operators | Pre-generation around you |
 | `/polycore bench [radius]` | operators | A/B benchmark in fresh areas (use a test world) |
 | `/polycore hash [radius]` | operators | Parity fingerprint of the blocks around you |
+| `/polycore exception <conflicts\|forceoff\|guard> list` | everyone | Shows an exception list (Exceptions page, or text in the console) |
+| `/polycore exception <conflicts\|forceoff\|guard> <add\|remove> <value>` | operators | Edits an exception list (saved, applied at once) |
 | `/polycore reload` | operators | Reloads `config/polycore.json` |
 
 ## Configuration
@@ -137,13 +150,40 @@ More pages: [this game](branding/screenshots/menu-client-overview.png), [prefere
   `/polycore reload`.
 - Client: `config/polycore-client.json` (toasts, HUD, refresh rate).
 
-## Compatibility
+### Exceptions
 
-Polycore only adds to Minecraft's code (it never replaces a method), and checks at every start which game methods
-other mods change. When another mod changes the same code as one of its optimizations, that optimization stays off,
-the menu (Optimizations, TPS Guard) and the console say which mod and which method, and operators get a toast when
+Three lists of `config/polycore.json` let you decide what Polycore leaves alone. The menu's **Exceptions** page
+shows them; operators change them with `/polycore exception` (saved and applied at once, no restart) or by
+editing the file followed by `/polycore reload`.
+
+| Key | Command | Effect |
+|---|---|---|
+| `conflictIgnoredMods` | `/polycore exception conflicts add <mod>` | That mod's changes never turn an optimization off (use the name the console's conflict line shows). Only for a mod you know is compatible. |
+| `conflictForcedOff` | `/polycore exception forceoff add <optimization>` | Keeps an optimization off whatever the check finds (`WORLDGEN_POOL`, `PARALLEL_STAGES`, `FAST_AQUIFER`, `ITEM_MERGE`, `XP_MERGE`, `MOB_AI`, `SPAWN_LIMIT`, `SIM_DISTANCE`); the menu and the console say "off by config". |
+| `guardExclusions` | `/polycore exception guard add <id>` | The TPS Guard never slows the AI of these mobs nor merges these items: a mod ID (`create`, all of its entities and items) or one entity or item ID (`minecraft:villager`). Mob caps and simulation distance, when the Guard lowers them, still apply to everything. |
+
+Example (other keys left out):
+
+```json
+{
+  "guardEnabled": true,
+  "guardExclusions": ["create", "minecraft:villager"],
+  "conflictIgnoredMods": ["somemod"],
+  "conflictForcedOff": ["FAST_AQUIFER"]
+}
+```
+
+## Conflicts with other mods
+
+Polycore never overwrites a Minecraft method (it hooks into them), and checks at every start which game methods
+other mods change. When another mod changes the same code as one of its optimizations in a way that cannot run
+together with it, that optimization stays off, the menu (Optimizations, TPS Guard) and the console say which mod and which method, and operators get a toast when
 they join. Remove that mod and the optimization comes back by itself at the next start. No mod is checked by name:
-any mod that changes the same code is seen. The tools (analyzer, pre-generation, benchmark) always work.
+any mod that changes the same code is seen. A change that simply runs alongside Polycore's (for example an extra
+`@Inject` next to the item or XP merging, the worldgen pool or the spawn limit) keeps the optimization on and is only
+noted in the console ("compatible"); a mod that replaces the same code, or any change where Polycore itself replaces
+it (fast aquifers, far mob AI, parallel stages, simulation distance), still turns it off. The tools (analyzer, pre-generation, benchmark) always work. To keep an
+optimization on next to a mod you know is compatible, or to keep one off, see [Exceptions](#exceptions).
 
 ## Building from source
 
@@ -196,7 +236,7 @@ range has its own branch, named after its newest version (`mc/<version>`; `main`
 named after its range, `polycore-<loader>-<first>-<last>-<version>.jar` (`polycore-<loader>-<mc>-<version>.jar` for a
 single version), and declares exactly the versions where a real server was tested and the world generation matched
 vanilla (`/polycore hash`, optimizations on and off). New features are made on `main` first, then carried to the
-range branches. Every jar is the same Polycore version (0.5.1); only the Minecraft range and the loader differ.
+range branches. Every published jar is the same Polycore version (0.5.1; 0.6.0 comes to every range at once); only the Minecraft range and the loader differ.
 
 **Available** means published, **in progress** built and tested but not published yet, **planned** not ported yet.
 
