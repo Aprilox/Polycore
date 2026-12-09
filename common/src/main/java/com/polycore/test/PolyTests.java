@@ -307,11 +307,15 @@ public final class PolyTests {
             c.guardExclusions = PolyConfig.cleanList(java.util.List.of("Minecraft:Zombie", "minecraft:stone"), false);
             helper.assertTrue(TpsGuard.aiInterval(zombie) == 1, "A zombie excluded by minecraft:zombie keeps its full AI");
             helper.assertTrue(TpsGuard.aiInterval(pig) > 1, "A pig not excluded is still slowed");
+            // The zombie keeps its full AI and could pick up the items: the mobs were only needed above.
+            zombie.discard();
+            pig.discard();
             // 1.5 blocks apart: vanilla never merges them, the Guard's 2 blocks does unless the item is excluded.
+            // Inside the 3-block structure: outside it they can fall or be cleared by a neighbouring test.
             drops.add(helper.spawnItem(net.minecraft.world.item.Items.STONE, 0.5f, 1f, 2.5f));
             drops.add(helper.spawnItem(net.minecraft.world.item.Items.STONE, 2.0f, 1f, 2.5f));
-            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 0.5f, 1f, 4.5f));
-            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 2.0f, 1f, 4.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 0.5f, 1f, 0.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 2.0f, 1f, 0.5f));
         } catch (RuntimeException e) {
             restore.run();
             throw e;
