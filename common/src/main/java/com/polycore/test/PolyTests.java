@@ -430,6 +430,13 @@ public final class PolyTests {
                 "A wrap of the pool's supplyAsync call blocks");
         assertFalse(helper, com.polycore.util.Conflicts.blocks(pool, new com.polycore.util.Conflicts.Hit("buildTerrain", "WrapOperation", "Lx/Y;z()V")),
                 "A wrap of another call composes");
+        // What C2ME does (modpack test of 0.6.0): @ModifyArg in buildTerrain, @Overwrite of the aquifer, @Inject in the simulation distance.
+        assertTrue(helper, com.polycore.util.Conflicts.blocks(pool, new com.polycore.util.Conflicts.Hit("buildTerrain", "ModifyArg", supply)),
+                "C2ME's ModifyArg in buildTerrain turns the worldgen pool off");
+        assertTrue(helper, com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.FAST_AQUIFER, "Overwrite"),
+                "C2ME's Overwrite of the aquifer turns fast aquifers off");
+        assertTrue(helper, com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.SIM_DISTANCE, "Inject"),
+                "C2ME's Inject in the simulation distance turns it off (Polycore replaces that code)");
         // A synthetic mixin: @Inject, @Redirect, then a cancellable @Inject at a call, each read with its kind and point.
         org.objectweb.asm.tree.ClassNode mixin = new org.objectweb.asm.tree.ClassNode();
         mixin.methods = new java.util.ArrayList<>();
