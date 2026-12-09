@@ -6,7 +6,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "PlayerListSelfTestMixin",
-    "ItemEntitySelfTestMixin"
+    "ItemEntitySelfTestMixin",
+    "ExperienceOrbSelfTestMixin",
+    "MobCategorySelfTestMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -3,6 +3,7 @@ package com.polycore.test;
 import com.polycore.Polycore;
 import com.polycore.config.PolyConfig;
 import com.polycore.gen.StepProfiler;
+import com.polycore.gen.WorldgenHooks;
 import com.polycore.guard.TpsGuard;
 import com.polycore.lag.LagCapture;
 import com.polycore.menu.VanillaMenu;
@@ -54,7 +55,17 @@ public final class PolyTests {
             helper.assertTrue(PolyConfig.poolThreads() == 1, "Pool size must follow the setting");
             PolyConfig.get().worldgenPoolThreads = 10_000; // e.g. a hand-edited file
             helper.assertTrue(PolyConfig.poolThreads() <= PolyConfig.cores(), "Pool size must never exceed the cores");
+            // Fewer cores than the threshold: pool and parallel stages off with the reason, fast aquifers untouched
+            helper.assertTrue(Settings.set(Settings.PARALLEL_MIN_CORES, Integer.toString(PolyConfig.cores() + 1)) == null,
+                    "The core threshold must be accepted");
+            String r = Optimization.WORLDGEN_POOL.blockReason();
+            helper.assertTrue(r != null && r.contains("parallel generation off (below parallelMinCores = " + (PolyConfig.cores() + 1) + ")"), "Pool must be off below the threshold: " + r);
+            helper.assertTrue(!Optimization.PARALLEL_STAGES.isActive() && !WorldgenHooks.usePool(), "Parallel generation must be off");
+            helper.assertTrue(Optimization.FAST_AQUIFER.blockReason() == null, "The other optimizations stay on");
+            helper.assertTrue(Settings.set(Settings.PARALLEL_MIN_CORES, "1") == null && PolyConfig.fewCoresReason() == null,
+                    "1 = always on");
         } finally {
+            PolyConfig.get().parallelMinCores = 2;
             PolyConfig.get().worldgenPoolThreads = before;
             PolyConfig.save();
         }
@@ -149,7 +160,8 @@ public final class PolyTests {
 
     public static void lagAnalysisSeesEntitiesAndBlockEntities(GameTestHelper helper) {
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.HOPPER);
-        helper.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        net.minecraft.world.entity.Entity pig = helper.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        suggestionPicksTheRightException(helper);
         LagCapture.reset(); // a slow world generation tick may have started a 30 s automatic analysis
         boolean started = LagCapture.start(1, null, false);
         helper.assertTrue(started, "The analysis must start");
@@ -161,9 +173,12 @@ public final class PolyTests {
             public String getType() { return "polycore:no_position"; }
         }, 1_000_000L);
         helper.succeedWhen(() -> {
-            helper.assertFalse(LagCapture.running(), "Analysis still running");
+            // 5 ms per tick on the pig (the test server runs ticks back to back): the analysis suggests excluding it from the Guard
+            if (LagCapture.running()) LagCapture.entity(pig, 5_000_000L);
+            // The test's own analysis: an automatic one may start right after it and replace last() 30 s later.
             CompoundTag last = LagCapture.last();
-            helper.assertTrue(last != null && last.getIntOr("ticks", 0) > 0, "The analysis must have measured ticks");
+            helper.assertTrue(last != null && !last.getBooleanOr("auto", true), "Analysis still running");
+            helper.assertTrue(last.getIntOr("ticks", 0) > 0, "The analysis must have measured ticks");
             String types = last.getListOrEmpty("types").toString();
             helper.assertTrue(types.contains("minecraft:pig"), "Entity hook missing, types: " + types);
             helper.assertTrue(types.contains("minecraft:hopper"), "Block entity hook missing, types: " + types);
@@ -171,7 +186,26 @@ public final class PolyTests {
             helper.assertTrue(sectionMs(last, "Block entities") > 0, "Block entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Chunk loading & saving") > 0, "Chunk tick time not measured (ServerLevelMixin)");
             helper.assertTrue(com.polycore.lag.LagMonitor.tps() > 0, "TPS must be measured");
+            String command = last.getCompoundOrEmpty("suggest").getStringOr("command", "");
+            helper.assertTrue(command.equals("/polycore exception guard add minecraft:pig"), "Wrong suggestion: " + last.get("suggest") + " types " + last.get("types"));
+            helper.assertFalse(PolyConfig.get().guardExclusions.contains("minecraft:pig"), "A suggestion must never be applied by itself");
         });
+    }
+
+    private static void suggestionPicksTheRightException(GameTestHelper helper) {
+        java.util.Map<String, long[]> types = java.util.Map.of("E|othermod:golem", new long[] {80_000_000L, 1}, "B|minecraft:hopper", new long[] {20_000_000L, 1});
+        double perTick = 20e6; // 20 ticks
+        // Even when othermod also turns an optimization off: only the Guard exception, never "conflicts add".
+        String[] t = LagCapture.suggestion(types, 100_000_000L, perTick, java.util.List.of());
+        helper.assertTrue(t != null && t[0].equals("/polycore exception guard add othermod:golem"), "Entity type: " + (t == null ? null : t[0]));
+        t = LagCapture.suggestion(types, 100_000_000L, perTick, java.util.List.of("othermod"));
+        helper.assertTrue(t == null, "Already excluded: " + (t == null ? null : t[0]));
+        // Block entities only: the Guard cannot help, no suggestion
+        t = LagCapture.suggestion(java.util.Map.of("B|othermod:pipe", new long[] {80_000_000L, 1}), 100_000_000L, perTick, java.util.List.of());
+        helper.assertTrue(t == null, "Block entities: " + (t == null ? null : t[0]));
+        // Under 2 ms per tick: not worth an exception
+        t = LagCapture.suggestion(types, 1_000_000L, perTick * 50, java.util.List.of());
+        helper.assertTrue(t == null, "Too small: " + (t == null ? null : t[0]));
     }
 
     // ------------------------------------------------------------------ TPS Guard
@@ -232,6 +266,70 @@ public final class PolyTests {
         helper.assertTrue(TpsGuard.aiInterval(named) == 1, "Named mobs are never slowed");
         helper.assertTrue(TpsGuard.aiInterval(villager) == 1, "Villagers are never slowed");
         helper.succeed();
+    }
+
+    /** guardExclusions under a forced Guard: listed mobs keep their full AI, listed items keep vanilla merging. */
+    public static void guardExclusionsLeaveListedAlone(GameTestHelper helper) {
+        helper.assertTrue(TpsGuard.matches(net.minecraft.resources.Identifier.parse("create:belt"), java.util.List.of("create")), "A mod ID matches all its IDs");
+        helper.assertFalse(TpsGuard.matches(net.minecraft.resources.Identifier.parse("minecraft:zombie_villager"), java.util.List.of("minecraft:zombie")),
+                "A full ID matches that ID only");
+        PolyConfig.Data c = PolyConfig.get();
+        boolean enabled = c.guardEnabled, items = c.guardItemMerge, ai = c.guardMobAi, spawn = c.guardSpawnLimit, sim = c.guardSimDistance;
+        int threshold = c.guardThresholdMs;
+        java.util.List<String> keep = c.guardExclusions;
+        MinecraftServer server = helper.getLevel().getServer();
+        Runnable restore = () -> {
+            c.guardEnabled = enabled;
+            c.guardItemMerge = items;
+            c.guardMobAi = ai;
+            c.guardSpawnLimit = spawn;
+            c.guardSimDistance = sim;
+            c.guardThresholdMs = threshold;
+            c.guardExclusions = keep;
+            TpsGuard.reset(server);
+        };
+        java.util.List<net.minecraft.world.entity.item.ItemEntity> drops = new java.util.ArrayList<>();
+        try {
+            c.guardEnabled = c.guardItemMerge = c.guardMobAi = true;
+            c.guardSpawnLimit = c.guardSimDistance = false;
+            c.guardThresholdMs = 45;
+            c.guardExclusions = java.util.List.of();
+            TpsGuard.reset(server);
+            TpsGuard.update(server, 60, 1_000_000L);
+            TpsGuard.update(server, 60, 1_010_000L);
+            helper.assertTrue(TpsGuard.itemMergeActive() && TpsGuard.mobAiActive(), "Guard forced: item merging and far mob AI");
+            net.minecraft.world.entity.monster.zombie.Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+            Pig pig = helper.spawn(EntityType.PIG, new BlockPos(3, 1, 1));
+            helper.assertTrue(TpsGuard.aiInterval(zombie) > 1, "Without exceptions a far zombie is slowed");
+            c.guardExclusions = PolyConfig.cleanList(java.util.List.of("Minecraft:Zombie", "minecraft:stone"), false);
+            helper.assertTrue(TpsGuard.aiInterval(zombie) == 1, "A zombie excluded by minecraft:zombie keeps its full AI");
+            helper.assertTrue(TpsGuard.aiInterval(pig) > 1, "A pig not excluded is still slowed");
+            // The zombie keeps its full AI and could pick up the items: the mobs were only needed above.
+            zombie.discard();
+            pig.discard();
+            // 1.5 blocks apart: vanilla never merges them, the Guard's 2 blocks does unless the item is excluded.
+            // Inside the 3-block structure: outside it they can fall or be cleared by a neighbouring test.
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.STONE, 0.5f, 1f, 2.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.STONE, 2.0f, 1f, 2.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 0.5f, 1f, 0.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 2.0f, 1f, 0.5f));
+        } catch (RuntimeException e) {
+            restore.run();
+            throw e;
+        }
+        helper.succeedWhen(() -> {
+            // Kept by reference: the test structure is only 3 blocks wide.
+            int stones = 0, dirts = 0;
+            for (net.minecraft.world.entity.item.ItemEntity it : drops) {
+                if (it.isRemoved()) continue;
+                if (it.getItem().is(net.minecraft.world.item.Items.STONE)) stones++;
+                if (it.getItem().is(net.minecraft.world.item.Items.DIRT) && it.getItem().getCount() == 2) dirts++;
+            }
+            helper.assertTrue(TpsGuard.itemMergeActive(), "The Guard must still merge items");
+            helper.assertTrue(dirts == 1, "Two dirt items 1.5 blocks apart merge under the Guard");
+            helper.assertTrue(stones == 2, "Two excluded stone items must not merge (" + stones + " left)");
+            restore.run();
+        });
     }
 
     // ------------------------------------------------------------------ fast aquifers
@@ -306,6 +404,53 @@ public final class PolyTests {
 
     // ------------------------------------------------------------------ conflicts with other mods
 
+    /** Another mod's change composes with a feature that keeps the original code, unless it replaces it too. */
+    private static void compatibleOrBlocking(GameTestHelper helper) {
+        // Only the kinds a self-test mixin plays next to a Polycore hook compose (mixin/selftest).
+        for (String kind : java.util.List.of("Inject", "WrapOperation", "ModifyExpressionValue", "ModifyReturnValue")) {
+            helper.assertFalse(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.XP_MERGE, kind), kind + " composes");
+            helper.assertTrue(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.FAST_AQUIFER, kind),
+                    kind + " on a replaced method still blocks");
+        }
+        for (String kind : java.util.List.of("Overwrite", "Redirect", "ModifyConstant", "SomethingNew", "Inject(cancellable)", "ModifyArg", "WrapWithCondition")) {
+            helper.assertTrue(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.ITEM_MERGE, kind), kind + " blocks");
+        }
+        // Another wrap of the supplyAsync call the worldgen pool hands its executor to: blocking, elsewhere in the method not.
+        String supply = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)"
+                + "Ljava/util/concurrent/CompletableFuture;";
+        var pool = com.polycore.util.Conflicts.Feature.WORLDGEN_POOL;
+        helper.assertTrue(com.polycore.util.Conflicts.blocks(pool, new com.polycore.util.Conflicts.Hit("buildTerrain", "WrapOperation", supply)),
+                "A wrap of the pool's supplyAsync call blocks");
+        helper.assertFalse(com.polycore.util.Conflicts.blocks(pool, new com.polycore.util.Conflicts.Hit("buildTerrain", "WrapOperation", "Lx/Y;z()V")),
+                "A wrap of another call composes");
+        // A synthetic mixin: @Inject, @Redirect, then a cancellable @Inject at a call, each read with its kind and point.
+        org.objectweb.asm.tree.ClassNode mixin = new org.objectweb.asm.tree.ClassNode();
+        mixin.methods = new java.util.ArrayList<>();
+        for (String desc : java.util.List.of("Lorg/spongepowered/asm/mixin/injection/Inject;", "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+                "Lorg/spongepowered/asm/mixin/injection/Inject;")) {
+            org.objectweb.asm.tree.MethodNode m = new org.objectweb.asm.tree.MethodNode(0, "h" + mixin.methods.size(), "()V", null, null);
+            org.objectweb.asm.tree.AnnotationNode a = new org.objectweb.asm.tree.AnnotationNode(desc);
+            a.values = new java.util.ArrayList<>(java.util.List.of("method", java.util.List.of("scanForMerges()V")));
+            if (mixin.methods.size() == 2) {
+                org.objectweb.asm.tree.AnnotationNode at = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+                at.values = new java.util.ArrayList<>(java.util.List.of("value", "INVOKE", "target", supply));
+                a.values.addAll(java.util.List.of("at", at, "cancellable", Boolean.TRUE));
+            }
+            m.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+            mixin.methods.add(m);
+        }
+        var hits = com.polycore.util.Conflicts.touched(mixin, "net/minecraft/world/entity/ExperienceOrb", new String[] {"scanForMerges"},
+                java.util.function.UnaryOperator.identity());
+        helper.assertTrue(hits.equals(java.util.List.of(new com.polycore.util.Conflicts.Hit("scanForMerges", "Inject"),
+                new com.polycore.util.Conflicts.Hit("scanForMerges", "Redirect"),
+                new com.polycore.util.Conflicts.Hit("scanForMerges", "Inject(cancellable)", supply))), "Each change read with its kind: " + hits);
+        helper.assertTrue(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.XP_MERGE, hits.get(2)),
+                "A cancellable @Inject may skip Polycore's hook: blocking");
+        helper.assertTrue(com.polycore.util.Conflicts.keepOnHint(com.polycore.util.Conflicts.Feature.FAST_AQUIFER,
+                "OtherMod also changes Aquifer.computeSubstance (mixin X, @Inject)").contains("/polycore exception conflicts add othermod (only if you know it is compatible; risky"),
+                "The console line says what to type, and that it is risky on replaced code");
+    }
+
     /** Polycore's own mixins never count; the self-test mixin (test runs only) plays another mod. */
     public static void conflictsSeeOtherModsOnly(GameTestHelper helper) {
         helper.assertTrue(com.polycore.util.Conflicts.targetName("computeSubstance").equals("computeSubstance"), "plain name");
@@ -326,6 +471,7 @@ public final class PolyTests {
         t.methods.add(m);
         helper.assertTrue(com.polycore.util.Hooks.uncalled(t, java.util.List.of("onX", "onY")).equals(java.util.List.of("onY")),
                 "Only the uncalled handler is reported");
+        compatibleOrBlocking(helper);
         com.polycore.util.Conflicts.reasons();
         helper.assertTrue(com.polycore.util.Hooks.missing().isEmpty(), "Every Polycore hook must apply: " + com.polycore.util.Hooks.missing());
 
@@ -348,7 +494,131 @@ public final class PolyTests {
                             + TpsGuard.Measure.ITEM_MERGE.blockReason());
             helper.assertTrue(com.polycore.util.Conflicts.applied("net/minecraft/world/entity/item/ItemEntity").contains("ItemEntitySelfTestMixin"),
                     "The '*' self-test mixin must be applied for this check to mean something");
+            helper.assertTrue(com.polycore.util.Conflicts.applied("net/minecraft/world/entity/ExperienceOrb").contains("ExperienceOrbSelfTestMixin"),
+                    "The compatible self-test mixin must be applied for XP merging staying on to mean something");
+            helper.assertTrue(!com.polycore.util.Conflicts.blocked(com.polycore.util.Conflicts.Feature.XP_MERGE),
+                    "An @Inject next to Polycore's wrap of ExperienceOrb.scanForMerges must leave XP merging on");
         }
-        helper.succeed();
+        conflictExceptions(helper, selfTest);
+        exceptionCommand(helper);
+        if (!selfTest) {
+            helper.succeed();
+            return;
+        }
+        // The compatible self-test mixins must really run next to Polycore's hooks (whose handlers are all called:
+        // Hooks.missing() above), with item and XP merging and the spawn limit still on.
+        net.minecraft.world.entity.MobCategory.MONSTER.getMaxInstancesPerChunk();
+        helper.spawnItem(net.minecraft.world.item.Items.STONE, 0.5f, 1f, 0.5f);
+        helper.spawnItem(net.minecraft.world.item.Items.STONE, 0.6f, 1f, 0.5f);
+        net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
+        helper.getLevel().addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(helper.getLevel(), at.x, at.y, at.z, 1));
+        helper.succeedWhen(() -> {
+            for (String kind : java.util.List.of("Inject", "WrapOperation", "ModifyExpressionValue", "ModifyReturnValue")) {
+                helper.assertTrue(com.polycore.util.Hooks.SELF_TEST_RAN.contains(kind), "The @" + kind + " self-test mixin has not run yet");
+            }
+            for (var f : java.util.List.of(com.polycore.util.Conflicts.Feature.ITEM_MERGE, com.polycore.util.Conflicts.Feature.XP_MERGE,
+                    com.polycore.util.Conflicts.Feature.SPAWN_LIMIT)) {
+                helper.assertFalse(com.polycore.util.Conflicts.blocked(f), f + " must stay on next to a compatible change: " + com.polycore.util.Conflicts.reason(f));
+            }
+        });
+    }
+
+    /** conflictIgnoredMods / conflictForcedOff in polycore.json, applied again by Conflicts.rescan() (/polycore reload). */
+    private static void conflictExceptions(GameTestHelper helper, boolean selfTest) {
+        helper.assertTrue(PolyConfig.cleanList(java.util.Arrays.asList(" Create", "create", null, "", "C2ME"), false)
+                .equals(java.util.List.of("create", "c2me")), "Mod list cleaned: trimmed, lower case, no blank, no duplicate");
+        helper.assertTrue(PolyConfig.cleanList(null, true).isEmpty(), "A missing list reads as empty");
+        helper.assertTrue(PolyConfig.cleanList(java.util.List.of("fast_aquifer"), true).equals(java.util.List.of("FAST_AQUIFER")),
+                "Feature names read in upper case");
+        PolyConfig.Data cfg = PolyConfig.get();
+        java.util.List<String> keepIgnored = cfg.conflictIgnoredMods, keepOff = cfg.conflictForcedOff;
+        try {
+            cfg.conflictIgnoredMods = java.util.List.of("polycore-selftest");
+            cfg.conflictForcedOff = java.util.List.of("FAST_AQUIFER");
+            java.util.Map<com.polycore.util.Conflicts.Feature, String> now = com.polycore.util.Conflicts.rescan();
+            String aquifer = com.polycore.optim.Optimization.FAST_AQUIFER.blockReason();
+            helper.assertTrue(aquifer != null && aquifer.contains("off by config"), "conflictForcedOff turns fast aquifers off, got " + aquifer);
+            helper.assertTrue(com.polycore.util.Conflicts.aquiferBlocked() && !com.polycore.gen.WorldgenHooks.fastAquifer(),
+                    "The aquifer hot path follows the rescan at once");
+            if (selfTest) helper.assertTrue(!now.containsKey(com.polycore.util.Conflicts.Feature.SIM_DISTANCE),
+                    "An ignored mod no longer turns the simulation distance off: " + now);
+            cfg.conflictIgnoredMods = java.util.List.of();
+            cfg.conflictForcedOff = java.util.List.of();
+            now = com.polycore.util.Conflicts.rescan();
+            helper.assertTrue(com.polycore.optim.Optimization.FAST_AQUIFER.blockReason() == null, "Fast aquifers back on once the list is empty");
+            helper.assertTrue(!com.polycore.util.Conflicts.aquiferBlocked(), "The aquifer hot path is free again after the rescan");
+            if (selfTest) helper.assertTrue(now.containsKey(com.polycore.util.Conflicts.Feature.SIM_DISTANCE),
+                    "Without the exception the self-test mod turns the simulation distance off again");
+        } finally {
+            cfg.conflictIgnoredMods = keepIgnored;
+            cfg.conflictForcedOff = keepOff;
+            com.polycore.util.Conflicts.rescan();
+        }
+    }
+
+    /** /polycore exception: add, list then remove, from the console, saved to polycore.json and applied at once. */
+    private static void exceptionCommand(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var src = server.createCommandSourceStack().withSuppressedOutput();
+        var dispatcher = server.getCommands().getDispatcher();
+        PolyConfig.Data cfg = PolyConfig.get();
+        java.util.List<String> keepOff = cfg.conflictForcedOff, keepGuard = cfg.guardExclusions;
+        java.util.function.ToIntFunction<String> run = cmd -> {
+            try {
+                return dispatcher.execute(cmd, src);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalStateException(cmd + ": " + e.getMessage(), e);
+            }
+        };
+        try {
+            cfg.conflictForcedOff = java.util.List.of();
+            cfg.guardExclusions = java.util.List.of();
+            int before = run.applyAsInt("polycore exception forceoff list");
+            helper.assertTrue(before == 0, "Empty forceoff list must list 0, got " + before);
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff add fast_aquifer") == 1, "forceoff add must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff list") == 1, "forceoff list must show the added value");
+            String aquifer = com.polycore.optim.Optimization.FAST_AQUIFER.blockReason();
+            helper.assertTrue(aquifer != null && aquifer.contains("off by config"), "Added by command, applied at once: " + aquifer);
+            String saved;
+            try {
+                saved = java.nio.file.Files.readString(PolyConfig.file());
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(saved.contains("\"FAST_AQUIFER\""), "The command saved polycore.json");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff add FAST_AQUIFER") == 0, "Adding twice must be refused");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff add NOT_A_FEATURE") == 0, "Unknown optimization must be refused");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff remove FAST_AQUIFER") == 1, "forceoff remove must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception forceoff list") == 0, "forceoff list empty after remove");
+            helper.assertTrue(com.polycore.optim.Optimization.FAST_AQUIFER.blockReason() == null, "Removed by command, back on at once");
+            helper.assertTrue(run.applyAsInt("polycore exception guard add minecraft:villager") == 1, "guard add with an ID must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception guard add Not Valid") == 0, "A guard rule with spaces must be refused");
+            helper.assertTrue(run.applyAsInt("polycore exception guard list") == 1, "guard list must show the added ID");
+            helper.assertTrue(run.applyAsInt("polycore exception guard remove minecraft:villager") == 1, "guard remove must succeed");
+            helper.assertTrue(run.applyAsInt("polycore exception conflicts add some-mod") == 1, "conflicts add must succeed");
+            helper.assertTrue(PolyConfig.get().conflictIgnoredMods.contains("some-mod"), "conflicts add stored the mod");
+            helper.assertTrue(run.applyAsInt("polycore exception conflicts remove some-mod") == 1, "conflicts remove must succeed");
+            // An unreadable polycore.json: never overwritten, settings kept, a copy aside, /polycore reload says so.
+            String good = java.nio.file.Files.readString(PolyConfig.file());
+            String bad = "{\"conflictForcedOff\": \"FAST_AQUIFER\"";
+            PolyConfig.Data inUse = PolyConfig.get();
+            java.nio.file.Files.writeString(PolyConfig.file(), bad);
+            try {
+                helper.assertTrue(run.applyAsInt("polycore reload") == 0, "Reloading an unreadable file must fail");
+                helper.assertTrue(PolyConfig.get() == inUse, "The settings in use are kept");
+                helper.assertTrue(java.nio.file.Files.readString(PolyConfig.file()).equals(bad), "The unreadable file is left as is");
+                helper.assertTrue(java.nio.file.Files.readString(PolyConfig.file().resolveSibling("polycore.json.broken")).equals(bad),
+                        "A copy is kept in polycore.json.broken");
+            } finally {
+                java.nio.file.Files.writeString(PolyConfig.file(), good);
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            PolyConfig.get().conflictForcedOff = keepOff;
+            PolyConfig.get().guardExclusions = keepGuard;
+            PolyConfig.save();
+            com.polycore.util.Conflicts.rescan();
+        }
     }
 }
