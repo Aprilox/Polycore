@@ -149,7 +149,8 @@ public final class PolyTests {
 
     public static void lagAnalysisSeesEntitiesAndBlockEntities(GameTestHelper helper) {
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.HOPPER);
-        helper.spawn(EntityTypes.PIG, new BlockPos(2, 1, 2));
+        net.minecraft.world.entity.Entity pig = helper.spawn(EntityTypes.PIG, new BlockPos(2, 1, 2));
+        suggestionPicksTheRightException(helper);
         LagCapture.reset(); // a slow world generation tick may have started a 30 s automatic analysis
         boolean started = LagCapture.start(1, null, false);
         helper.assertTrue(started, "The analysis must start");
@@ -161,9 +162,12 @@ public final class PolyTests {
             public String getType() { return "polycore:no_position"; }
         }, 1_000_000L);
         helper.succeedWhen(() -> {
-            helper.assertFalse(LagCapture.running(), "Analysis still running");
+            // 5 ms per tick on the pig (the test server runs ticks back to back): the analysis suggests excluding it from the Guard
+            if (LagCapture.running()) LagCapture.entity(pig, 5_000_000L);
+            // The test's own analysis: an automatic one may start right after it and replace last() 30 s later.
             CompoundTag last = LagCapture.last();
-            helper.assertTrue(last != null && last.getIntOr("ticks", 0) > 0, "The analysis must have measured ticks");
+            helper.assertTrue(last != null && !last.getBooleanOr("auto", true), "Analysis still running");
+            helper.assertTrue(last.getIntOr("ticks", 0) > 0, "The analysis must have measured ticks");
             String types = last.getListOrEmpty("types").toString();
             helper.assertTrue(types.contains("minecraft:pig"), "Entity hook missing, types: " + types);
             helper.assertTrue(types.contains("minecraft:hopper"), "Block entity hook missing, types: " + types);
@@ -171,7 +175,29 @@ public final class PolyTests {
             helper.assertTrue(sectionMs(last, "Block entities") > 0, "Block entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Chunk loading & saving") > 0, "Chunk tick time not measured (ServerLevelMixin)");
             helper.assertTrue(com.polycore.lag.LagMonitor.tps() > 0, "TPS must be measured");
+            String command = last.getCompoundOrEmpty("suggest").getStringOr("command", "");
+            helper.assertTrue(command.equals("/polycore exception guard add minecraft:pig"), "Wrong suggestion: " + last.get("suggest") + " types " + last.get("types"));
+            helper.assertFalse(PolyConfig.get().guardExclusions.contains("minecraft:pig"), "A suggestion must never be applied by itself");
         });
+    }
+
+    private static void suggestionPicksTheRightException(GameTestHelper helper) {
+        java.util.Map<String, long[]> types = java.util.Map.of("E|othermod:golem", new long[] {80_000_000L, 1}, "B|minecraft:hopper", new long[] {20_000_000L, 1});
+        java.util.Map<String, long[]> mods = java.util.Map.of("othermod", new long[] {80_000_000L}, "minecraft", new long[] {20_000_000L});
+        double perTick = 20e6; // 20 ticks
+        var conflict = java.util.Map.of(com.polycore.util.Conflicts.Feature.MOB_AI, "othermod also changes Mob.serverAiStep (mixin X, @Overwrite)");
+        String[] t = LagCapture.suggestion(types, mods, 100_000_000L, perTick, java.util.List.of(), conflict);
+        helper.assertTrue(t != null && t[0].equals("/polycore exception conflicts add othermod"), "Conflict: " + (t == null ? null : t[0]));
+        t = LagCapture.suggestion(types, mods, 100_000_000L, perTick, java.util.List.of(), java.util.Map.of());
+        helper.assertTrue(t != null && t[0].equals("/polycore exception guard add othermod:golem"), "Entity type: " + (t == null ? null : t[0]));
+        t = LagCapture.suggestion(types, mods, 100_000_000L, perTick, java.util.List.of("othermod"), java.util.Map.of());
+        helper.assertTrue(t == null, "Already excluded: " + (t == null ? null : t[0]));
+        // Block entities only: the Guard cannot help, no suggestion
+        t = LagCapture.suggestion(java.util.Map.of("B|othermod:pipe", new long[] {80_000_000L, 1}), mods, 100_000_000L, perTick, java.util.List.of(), java.util.Map.of());
+        helper.assertTrue(t == null, "Block entities: " + (t == null ? null : t[0]));
+        // Under 2 ms per tick: not worth an exception
+        t = LagCapture.suggestion(types, mods, 1_000_000L, perTick * 50, java.util.List.of(), java.util.Map.of());
+        helper.assertTrue(t == null, "Too small: " + (t == null ? null : t[0]));
     }
 
     // ------------------------------------------------------------------ TPS Guard

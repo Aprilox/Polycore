@@ -66,7 +66,12 @@ Each measure and its setting can be switched from the menu (Server > TPS Guard) 
 - **Lag analyzer**: where each tick's time goes (chunks, mob spawning, redstone, entities, block entities, network,
   autosave, other mods), the real TPS and a log of lag spikes. A detailed analysis times every entity and block
   entity and lists the costliest ones with their coordinates; operators can teleport to them. It can start by
-  itself when the server lags, and operators can opt in to lag alerts.
+  itself when the server lags, and operators can opt in to lag alerts. When one mod or one entity type takes at
+  least half of the measured time (2 ms per tick or more), the analysis suggests the matching
+  [exception](#exceptions): `/polycore exception conflicts add <mod>` if that mod also turns a Polycore optimization
+  off, otherwise `/polycore exception guard add <mod:entity>` (or `<mod>`) for when the TPS Guard must leave it
+  alone. The suggestion shows in the menu (with a Copy button), the console and the report; it is never applied
+  by itself.
 - **Reports**: every benchmark, fingerprint and lag analysis is saved in `polycore-reports/`.
 
 ## In-game menu

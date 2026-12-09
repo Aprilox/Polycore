@@ -2,7 +2,9 @@ package com.polycore.lag;
 
 import com.polycore.Polycore;
 import com.polycore.config.PolyConfig;
+import com.polycore.guard.TpsGuard;
 import com.polycore.pregen.Reports;
+import com.polycore.util.Conflicts;
 import com.polycore.util.Notifier;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -22,6 +24,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -260,6 +263,17 @@ public final class LagCapture {
         }
         sum.put("chunks", chunkList);
 
+        long measured = 0;
+        for (Source s : all) measured += s.nanos;
+        String[] tip = suggestion(types, mods, measured, perTick, PolyConfig.get().guardExclusions, Conflicts.reasons());
+        if (tip != null) {
+            CompoundTag t = new CompoundTag();
+            t.putString("command", tip[0]);
+            t.putString("why", tip[1]);
+            sum.put("suggest", t);
+            Polycore.LOGGER.info("[Polycore] Lag analysis suggestion (not applied): {} {}", tip[1], tip[0]);
+        }
+
         String result = resultLine(sum);
         sum.putString("result", result);
         Path file = Reports.write("lag-" + LocalDateTime.now().format(FILE_TIME) + ".txt", reportLines(sum, all.size()));
@@ -267,8 +281,56 @@ public final class LagCapture {
         last = sum;
 
         if (requester != null) Notifier.send(requester, Notifier.Level.SUCCESS, "Lag analysis ready", result);
+        if (requester != null && tip != null) Notifier.send(requester, Notifier.Level.INFO, "Suggested exception (not applied)", tip[1] + " " + tip[0]);
         if (auto) LagMonitor.alertReady(server, result);
         requester = null;
+    }
+
+    /** Below this a source is not worth an exception, even if it is the only one measured. */
+    private static final double SUGGEST_MIN_MS = 2.0;
+
+    /**
+     * The exception an operator may add when one mod or one entity type takes most (half or more) of the measured
+     * time: {command, why}, or null. Only shown, never applied: the operator decides.
+     */
+    @Nullable
+    public static String[] suggestion(Map<String, long[]> types, Map<String, long[]> mods, long measured, double perTick,
+            List<String> guardExclusions, Map<Conflicts.Feature, String> conflicts) {
+        long floor = Math.max((measured + 1) / 2, (long) (SUGGEST_MIN_MS * perTick));
+        List<Map.Entry<String, long[]>> topMod = sorted(mods, 1);
+        String mod = topMod.isEmpty() || topMod.get(0).getValue()[0] < floor ? null : topMod.get(0).getKey();
+        if ("minecraft".equals(mod)) mod = null;
+        if (mod != null) {
+            int pct = (int) Math.round(100.0 * topMod.get(0).getValue()[0] / measured);
+            for (Map.Entry<Conflicts.Feature, String> c : conflicts.entrySet()) {
+                if (!c.getValue().toLowerCase(Locale.ROOT).startsWith(mod + " also changes")) continue;
+                return new String[] {"/polycore exception conflicts add " + mod, String.format(Locale.ROOT,
+                        "%s takes %d%% of the measured time and turns %s off. Only if you know %s is compatible:", mod, pct, c.getKey().label, mod)};
+            }
+        }
+        // The Guard only slows mobs and merges items: only entity time counts here, by type, else by mod.
+        Map<String, long[]> entities = new HashMap<>(), entityMods = new HashMap<>();
+        types.forEach((k, v) -> {
+            if (!k.startsWith("E|")) return;
+            entities.put(k.substring(2), v);
+            entityMods.computeIfAbsent(namespace(k.substring(2)), x -> new long[1])[0] += v[0];
+        });
+        entityMods.remove("minecraft");
+        Map.Entry<String, long[]> top = null;
+        for (Map<String, long[]> m : List.of(entities, entityMods)) {
+            List<Map.Entry<String, long[]>> best = sorted(m, 1);
+            if (!best.isEmpty() && best.get(0).getValue()[0] >= floor) {
+                top = best.get(0);
+                break;
+            }
+        }
+        if (top == null) return null;
+        String id = top.getKey();
+        if (id.indexOf(':') < 0 ? guardExclusions.contains(id) : TpsGuard.matches(Identifier.tryParse(id), guardExclusions)) return null;
+        long nanos = top.getValue()[0];
+        return new String[] {"/polycore exception guard add " + id, String.format(Locale.ROOT,
+                "%s takes %d%% of the measured time. If the TPS Guard must never slow or merge it (a machine or farm that breaks when slowed):",
+                id, Math.round(100.0 * nanos / measured))};
     }
 
     private static List<Map.Entry<String, long[]>> sorted(Map<String, long[]> map, int max) {
@@ -309,6 +371,8 @@ public final class LagCapture {
         l.add(String.format(Locale.ROOT, "%d s, %d ticks, %d entities and block entities measured. Worst tick %.1f ms.",
                 sum.getIntOr("seconds", 0), sum.getIntOr("ticks", 0), sources, sum.getDoubleOr("worst", 0)));
         l.add("RESULT: " + sum.getStringOr("result", ""));
+        CompoundTag tip = sum.getCompoundOrEmpty("suggest");
+        if (!tip.isEmpty()) l.add("SUGGESTION (not applied): " + tip.getStringOr("why", "") + " " + tip.getStringOr("command", ""));
         l.add("");
         l.add("=== Where the tick time goes (average ms per tick; 50 ms = 20 TPS)");
         for (CompoundTag e : tags(sum, "sections")) l.add(String.format(Locale.ROOT, "  %-30s %8.2f ms", e.getStringOr("name", ""), e.getDoubleOr("ms", 0)));
@@ -416,6 +480,8 @@ public final class LagCapture {
             if (i > 5) break;
             l.add(String.format(Locale.ROOT, "   %d. %.3f ms  %s at %s", i++, e.getDoubleOr("ms", 0), e.getStringOr("type", ""), where(e)));
         }
+        CompoundTag tip = last.getCompoundOrEmpty("suggest");
+        if (!tip.isEmpty()) l.add("  Suggestion (not applied): " + tip.getStringOr("why", "") + " " + tip.getStringOr("command", ""));
         if (last.contains("file")) l.add("  Full report: polycore-reports/" + last.getStringOr("file", ""));
         return l;
     }

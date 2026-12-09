@@ -876,6 +876,22 @@ public final class PolyScreen extends Screen {
     }
 
     private int lastAnalysis(CompoundTag a, boolean edit, int y) {
+        // The exception the analysis suggests, first: shown and copied, never applied by Polycore
+        CompoundTag tip = a.getCompoundOrEmpty("suggest");
+        if (!tip.isEmpty()) {
+            String command = tip.getStringOr("command", "");
+            int tw = contentW - 2 * PAD - 70;
+            int h = 34 + wrapLines(tip.getStringOr("why", ""), tw) * 10;
+            card(contentX, y, contentW, h);
+            text("Suggested exception (not applied)", contentX + PAD, y + 6, Theme.AMBER);
+            int ty = wrapped(tip.getStringOr("why", ""), contentX + PAD, y + 20, tw, Theme.MUTED);
+            text(command, contentX + PAD, ty + 2, Theme.TEXT);
+            button(contentX + contentW - PAD - 60, y + 3, 60, "Copy", Widgets.Style.NEUTRAL, true, null, () -> {
+                Minecraft.getInstance().keyboardHandler.setClipboard(command);
+                ClientBridge.localNotify("SUCCESS", "Copied", command);
+            });
+            y += h + GAP;
+        }
         // Costliest sources, with a teleport button for operators
         ListTag top = a.getListOrEmpty("top");
         int rowH = 17;
