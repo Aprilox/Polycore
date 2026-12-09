@@ -4,7 +4,6 @@ import com.polycore.Polycore;
 import com.polycore.config.PolyConfig;
 import com.polycore.guard.TpsGuard;
 import com.polycore.pregen.Reports;
-import com.polycore.util.Conflicts;
 import com.polycore.util.Notifier;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -265,7 +264,7 @@ public final class LagCapture {
 
         long measured = 0;
         for (Source s : all) measured += s.nanos;
-        String[] tip = suggestion(types, mods, measured, perTick, PolyConfig.get().guardExclusions, Conflicts.reasons());
+        String[] tip = suggestion(types, measured, perTick, PolyConfig.get().guardExclusions);
         if (tip != null) {
             CompoundTag t = new CompoundTag();
             t.putString("command", tip[0]);
@@ -290,24 +289,14 @@ public final class LagCapture {
     private static final double SUGGEST_MIN_MS = 2.0;
 
     /**
-     * The exception an operator may add when one mod or one entity type takes most (half or more) of the measured
-     * time: {command, why}, or null. Only shown, never applied: the operator decides.
+     * The Guard exception an operator may add when one entity type (or one mod's entities) takes most (half or more)
+     * of the measured time: {command, why}, or null. Only shown, never applied: the operator decides. Never a
+     * conflicts exception: ignoring a conflict does not make that mod's entities cheaper and may break its change.
      */
     @Nullable
-    public static String[] suggestion(Map<String, long[]> types, Map<String, long[]> mods, long measured, double perTick,
-            List<String> guardExclusions, Map<Conflicts.Feature, String> conflicts) {
+    public static String[] suggestion(Map<String, long[]> types, long measured, double perTick,
+            List<String> guardExclusions) {
         long floor = Math.max((measured + 1) / 2, (long) (SUGGEST_MIN_MS * perTick));
-        List<Map.Entry<String, long[]>> topMod = sorted(mods, 1);
-        String mod = topMod.isEmpty() || topMod.get(0).getValue()[0] < floor ? null : topMod.get(0).getKey();
-        if ("minecraft".equals(mod)) mod = null;
-        if (mod != null) {
-            int pct = (int) Math.round(100.0 * topMod.get(0).getValue()[0] / measured);
-            for (Map.Entry<Conflicts.Feature, String> c : conflicts.entrySet()) {
-                if (!c.getValue().toLowerCase(Locale.ROOT).startsWith(mod + " also changes")) continue;
-                return new String[] {"/polycore exception conflicts add " + mod, String.format(Locale.ROOT,
-                        "%s takes %d%% of the measured time and turns %s off. Only if you know %s is compatible:", mod, pct, c.getKey().label, mod)};
-            }
-        }
         // The Guard only slows mobs and merges items: only entity time counts here, by type, else by mod.
         Map<String, long[]> entities = new HashMap<>(), entityMods = new HashMap<>();
         types.forEach((k, v) -> {

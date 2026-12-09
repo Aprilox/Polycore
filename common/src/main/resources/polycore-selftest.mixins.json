@@ -7,7 +7,8 @@
   "mixins": [
     "PlayerListSelfTestMixin",
     "ItemEntitySelfTestMixin",
-    "ExperienceOrbSelfTestMixin"
+    "ExperienceOrbSelfTestMixin",
+    "MobCategorySelfTestMixin"
   ],
   "injectors": {
     "defaultRequire": 0

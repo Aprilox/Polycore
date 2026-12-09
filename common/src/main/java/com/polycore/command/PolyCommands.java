@@ -189,7 +189,11 @@ public final class PolyCommands {
     }
 
     private static int reload(CommandContext<CommandSourceStack> c) {
-        PolyConfig.load();
+        String err = PolyConfig.load();
+        if (err != null) {
+            Notifier.send(c.getSource(), Notifier.Level.ERROR, "Config not reloaded", err);
+            return 0;
+        }
         com.polycore.util.Conflicts.rescan();
         Settings.applyRuntime();
         Notifier.send(c.getSource(), Notifier.Level.SUCCESS, "Config reloaded", PolyConfig.file().getFileName().toString());
@@ -288,8 +292,20 @@ public final class PolyCommands {
             default -> d.guardExclusions = fresh;
         }
         PolyConfig.save();
-        if (!which.equals("guard")) com.polycore.util.Conflicts.rescan();
-        Notifier.send(s, Notifier.Level.SUCCESS, "Exceptions", (add ? "Added " : "Removed ") + v + " (" + which + ", saved)");
+        String changed = "";
+        if (!which.equals("guard")) {
+            var before = com.polycore.util.Conflicts.reasons();
+            var after = com.polycore.util.Conflicts.rescan();
+            List<String> on = new java.util.ArrayList<>(), off = new java.util.ArrayList<>();
+            for (var f : com.polycore.util.Conflicts.Feature.values()) {
+                if (before.containsKey(f) && !after.containsKey(f)) on.add(f.label + (f.replaces() ? " (risky: Polycore replaces this code)" : ""));
+                if (!before.containsKey(f) && after.containsKey(f)) off.add(f.label);
+            }
+            if (!on.isEmpty()) changed += "; back on: " + String.join(", ", on);
+            if (!off.isEmpty()) changed += "; now off: " + String.join(", ", off);
+            if (on.isEmpty() && off.isEmpty()) changed += "; no optimization changed";
+        }
+        Notifier.send(s, Notifier.Level.SUCCESS, "Exceptions", (add ? "Added " : "Removed ") + v + " (" + which + ", saved)" + changed);
         ServerPlayer p = s.getPlayer();
         if (p != null && Notifier.hasClientMod(p)) PolyNetwork.sendState(p);
         return 1;

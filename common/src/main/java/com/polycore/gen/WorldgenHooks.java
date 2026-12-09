@@ -31,8 +31,7 @@ public final class WorldgenHooks {
         Boolean override = benchOverride;
         boolean on = override != null ? override : PolyConfig.get().fastAquiferEnabled;
         if (!on) return false;
-        Boolean blocked = Conflicts.aquiferBlocked;
-        return !(blocked != null ? blocked : Conflicts.blocked(Conflicts.Feature.FAST_AQUIFER));
+        return !Conflicts.aquiferBlocked();
     }
 
     public static boolean usePool() {

@@ -80,18 +80,30 @@ public final class Conflicts {
             this.replaces = replaces;
             this.spots = spots;
         }
+
+        public boolean replaces() {
+            return replaces;
+        }
     }
 
-    /** Injectors that run alongside others on the same method (Mixin and MixinExtras chain them). */
-    private static final Set<String> COMPOSES = Set.of("Inject", "WrapOperation", "WrapMethod", "WrapWithCondition",
-            "ModifyExpressionValue", "ModifyReturnValue", "ModifyReceiver", "ModifyArg", "ModifyArgs", "ModifyVariable");
+    /**
+     * Injectors that run alongside Polycore's on the same method, each one played by a self-test mixin next to a
+     * Polycore hook (mixin/selftest). Any other kind, a cancellable @Inject included, turns the feature off.
+     */
+    private static final Set<String> COMPOSES = Set.of("Inject", "WrapOperation", "ModifyExpressionValue", "ModifyReturnValue");
 
     /**
      * Whether another mod's change of the given kind (annotation simple name) turns the feature off: always when
-     * Polycore replaces the code; otherwise only @Overwrite, @Redirect, @ModifyConstant and unknown kinds.
+     * Polycore replaces the code; otherwise every kind but the self-tested ones above.
      */
     public static boolean blocks(Feature f, String kind) {
         return f.replaces || !COMPOSES.contains(kind);
+    }
+
+    /** Same, with where the change injects: on the supplyAsync call the pool hands its executor to, it always blocks. */
+    public static boolean blocks(Feature f, Hit hit) {
+        // Another wrap of that call would see (or set) an executor Polycore then replaces.
+        return blocks(f, hit.kind()) || f == Feature.WORLDGEN_POOL && hit.at().contains("CompletableFuture;supplyAsync");
     }
 
     private static final String OWN_CONFIG = "polycore.mixins.json";
@@ -104,7 +116,7 @@ public final class Conflicts {
     private static final java.lang.reflect.Field TARGETING_MIXINS = findTargetingField();
     private static volatile Map<Feature, String> reasons;
     /** FAST_AQUIFER's decision, set with each scan; null until the first one. Read directly for every air block. */
-    public static volatile Boolean aquiferBlocked;
+    private static volatile Boolean aquiferBlocked;
 
     @Nullable
     private static java.lang.reflect.Field findTargetingField() {
@@ -137,7 +149,13 @@ public final class Conflicts {
         return reasons().get(f);
     }
 
-    /** One volatile read and an array lookup once scanned (the aquifers read {@link #aquiferBlocked} instead). */
+    /** FAST_AQUIFER's decision for every air block: one volatile read once scanned, a full scan before. */
+    public static boolean aquiferBlocked() {
+        Boolean b = aquiferBlocked;
+        return b != null ? b : blocked(Feature.FAST_AQUIFER);
+    }
+
+    /** One volatile read and an array lookup once scanned (the aquifers read {@link #aquiferBlocked()} instead). */
     public static boolean blocked(Feature f) {
         return reasons().containsKey(f);
     }
@@ -181,7 +199,7 @@ public final class Conflicts {
             Polycore.LOGGER.info("[Polycore] No other mod changes the code Polycore optimizes: every optimization can run.");
         } else {
             found.forEach((f, why) -> Polycore.LOGGER.warn("[Polycore] {} is off: {}. It turns back on by itself once that "
-                    + "mod is removed.", f.label, why));
+                    + "mod is removed.{}", f.label, why, keepOnHint(f, why)));
         }
         // Polycore's own injections that found nothing on this Minecraft version (the method moved): the feature is off.
         Map<String, List<String>> missing = Hooks.missing();
@@ -210,6 +228,15 @@ public final class Conflicts {
             }
         }
         return Collections.unmodifiableMap(found);
+    }
+
+    /** " To keep it on anyway: /polycore exception conflicts add <mod> (...)" for a reason naming another mod. */
+    public static String keepOnHint(Feature f, String why) {
+        int i = why.indexOf(" also changes ");
+        if (i <= 0) return "";
+        return " To keep it on anyway: /polycore exception conflicts add " + why.substring(0, i).toLowerCase(java.util.Locale.ROOT)
+                + " (only if you know it is compatible" + (f.replaces ? "; risky: Polycore replaces this code, so that mod's "
+                + "change may not run" : "") + ").";
     }
 
     private static final String TABLE = "polycore-spots.json";
@@ -300,8 +327,10 @@ public final class Conflicts {
                             .replace('$', '.') + "." + spot.toMojang().getOrDefault(hit.method(), hit.method())
                             + " (mixin " + mixinClass + ", @" + hit.kind() + ")";
                     if (ignored.contains(modName(config).toLowerCase(java.util.Locale.ROOT))) {
-                        Polycore.LOGGER.info("[Polycore] {} stays on: {}, ignored by config (conflictIgnoredMods)", feature.label, why);
-                    } else if (!blocks(feature, hit.kind())) {
+                        if (feature.replaces) Polycore.LOGGER.warn("[Polycore] {} stays on: {}, ignored by config "
+                                + "(conflictIgnoredMods). Risky: Polycore replaces this code, so that mod's change may not run.", feature.label, why);
+                        else Polycore.LOGGER.info("[Polycore] {} stays on: {}, ignored by config (conflictIgnoredMods)", feature.label, why);
+                    } else if (!blocks(feature, hit)) {
                         Polycore.LOGGER.info("[Polycore] {} stays on: {}, compatible (both changes run)", feature.label, why);
                     } else {
                         return why;
@@ -314,8 +343,15 @@ public final class Conflicts {
         return null;
     }
 
-    /** One of our methods another mod's mixin changes, with the annotation's simple name (Inject, Overwrite...). */
-    public record Hit(String method, String kind) {}
+    /**
+     * One of our methods another mod's mixin changes, with the annotation's simple name (Inject, Overwrite...;
+     * "Inject(cancellable)" for an @Inject that may cancel) and its injection points' targets, space-separated.
+     */
+    public record Hit(String method, String kind, String at) {
+        public Hit(String method, String kind) {
+            this(method, kind, "");
+        }
+    }
 
     /**
      * Our methods targeted by an injector (any annotation with a "method" value) or an @Overwrite. An injector on
@@ -330,14 +366,18 @@ public final class Conflicts {
                 if (list == null) continue;
                 for (AnnotationNode a : list) {
                     String kind = a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1);
+                    // It may skip the rest of the method, Polycore's hook included.
+                    if (kind.equals("Inject") && Boolean.TRUE.equals(first(a, "cancellable"))) kind = "Inject(cancellable)";
                     if ("Lorg/spongepowered/asm/mixin/Overwrite;".equals(a.desc)) {
                         String hit = match(m.name, ours);
                         if (hit != null) out.add(new Hit(hit, kind));
                     }
+                    StringBuilder at = new StringBuilder();
+                    for (AnnotationNode p : ats(a)) if (first(p, "target") instanceof String t) at.append(remap.apply(t)).append(' ');
                     for (String target : methodValues(a)) {
                         String name = targetName(remap.apply(target));
                         String hit = name.equals("*") ? wildcardHit(a, owner, ours, remap) : match(name, ours);
-                        if (hit != null) out.add(new Hit(hit, kind));
+                        if (hit != null) out.add(new Hit(hit, kind, at.toString().strip()));
                     }
                 }
             }
@@ -348,11 +388,7 @@ public final class Conflicts {
     /** For a "*" injector: the first of our methods that holds its injection point, or null. */
     @Nullable
     private static String wildcardHit(AnnotationNode injector, String owner, String[] ours, UnaryOperator<String> remap) {
-        List<AnnotationNode> ats = new ArrayList<>();
-        for (Object v : values(injector, "at")) {
-            if (v instanceof AnnotationNode at) ats.add(at);
-            else if (v instanceof List<?> l) for (Object o : l) if (o instanceof AnnotationNode at) ats.add(at);
-        }
+        List<AnnotationNode> ats = ats(injector);
         if (ats.isEmpty()) return ours[0]; // no injection point we can read: assume it touches everything
         ClassNode vanilla = null;
         for (AnnotationNode at : ats) {
@@ -394,6 +430,16 @@ public final class Conflicts {
             }
         }
         return null;
+    }
+
+    /** The injector's @At values (one or a list). */
+    private static List<AnnotationNode> ats(AnnotationNode injector) {
+        List<AnnotationNode> ats = new ArrayList<>();
+        for (Object v : values(injector, "at")) {
+            if (v instanceof AnnotationNode at) ats.add(at);
+            else if (v instanceof List<?> l) for (Object o : l) if (o instanceof AnnotationNode at) ats.add(at);
+        }
+        return ats;
     }
 
     private static List<Object> values(AnnotationNode a, String key) {
