@@ -3,6 +3,7 @@ package com.polycore.test;
 import com.polycore.Polycore;
 import com.polycore.config.PolyConfig;
 import com.polycore.gen.StepProfiler;
+import com.polycore.gen.WorldgenHooks;
 import com.polycore.guard.TpsGuard;
 import com.polycore.lag.LagCapture;
 import com.polycore.menu.VanillaMenu;
@@ -54,7 +55,17 @@ public final class PolyTests {
             helper.assertTrue(PolyConfig.poolThreads() == 1, "Pool size must follow the setting");
             PolyConfig.get().worldgenPoolThreads = 10_000; // e.g. a hand-edited file
             helper.assertTrue(PolyConfig.poolThreads() <= PolyConfig.cores(), "Pool size must never exceed the cores");
+            // Fewer cores than the threshold: pool and parallel stages off with the reason, fast aquifers untouched
+            helper.assertTrue(Settings.set(Settings.PARALLEL_MIN_CORES, Integer.toString(PolyConfig.cores() + 1)) == null,
+                    "The core threshold must be accepted");
+            String r = Optimization.WORLDGEN_POOL.blockReason();
+            helper.assertTrue(r != null && r.endsWith("parallel generation off, no gain"), "Pool must be off below the threshold: " + r);
+            helper.assertTrue(!Optimization.PARALLEL_STAGES.isActive() && !WorldgenHooks.usePool(), "Parallel generation must be off");
+            helper.assertTrue(Optimization.FAST_AQUIFER.blockReason() == null, "The other optimizations stay on");
+            helper.assertTrue(Settings.set(Settings.PARALLEL_MIN_CORES, "1") == null && PolyConfig.fewCoresReason() == null,
+                    "1 = always on");
         } finally {
+            PolyConfig.get().parallelMinCores = 2;
             PolyConfig.get().worldgenPoolThreads = before;
             PolyConfig.save();
         }

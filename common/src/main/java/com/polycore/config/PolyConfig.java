@@ -28,6 +28,8 @@ public final class PolyConfig {
         public int worldgenPoolPriority = 5;
 
         public boolean parallelStagesEnabled = true;
+        /** Below this many logical cores the pool and parallel stages stay off: no gain measured on 1 core (PERF-0.6.md). 1 = always on. */
+        public int parallelMinCores = 2;
         public boolean fastAquiferEnabled = true;
         /** Hash each new chunk after its carvers stage so /polycore hash can compare terrain across worlds. */
         public boolean parityRecordTerrain = true;
@@ -128,6 +130,7 @@ public final class PolyConfig {
         d.pregenSaveEvery = clamp(d.pregenSaveEvery, 0, 1_000_000);
         d.pregenTimeoutSeconds = clamp(d.pregenTimeoutSeconds, 10, 3600);
         d.benchDefaultRadius = clamp(d.benchDefaultRadius, 2, 64);
+        d.parallelMinCores = clamp(d.parallelMinCores, 1, 64);
         d.benchBaselineConcurrency = clamp(d.benchBaselineConcurrency, 1, 4096);
         d.lagThresholdMs = clamp(d.lagThresholdMs, 20, 1000);
         d.lagCaptureSeconds = clamp(d.lagCaptureSeconds, 5, 300);
@@ -168,6 +171,13 @@ public final class PolyConfig {
     public static int poolThreads() {
         int v = data.worldgenPoolThreads;
         return v <= 0 ? autoPoolThreads() : clamp(v, 1, cores());
+    }
+
+    /** Why parallel generation is off on this machine (too few cores), or null. */
+    public static String fewCoresReason() {
+        int c = cores();
+        if (c >= data.parallelMinCores) return null;
+        return (c == 1 ? "single core" : c + " cores") + ": parallel generation off, no gain";
     }
 
     public static int autoPregenConcurrency() {
