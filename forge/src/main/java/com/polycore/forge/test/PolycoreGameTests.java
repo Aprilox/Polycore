@@ -7,7 +7,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** Game tests of {@link PolyTests} for Forge (namespace "polycore", template "polycore:empty"). */
+/** Game tests of {@link PolyTests} for Forge (namespace "polycore", template "empty"). */
 @GameTestHolder(Polycore.MODID)
 @PrefixGameTestTemplate(false)
 public final class PolycoreGameTests {
@@ -61,6 +61,11 @@ public final class PolycoreGameTests {
     @GameTest(template = "empty", batch = "e_guard")
     public static void guardNeverSlowsProtectedMobs(GameTestHelper helper) {
         PolyTests.guardNeverSlowsProtectedMobs(helper);
+    }
+
+    @GameTest(template = "empty", batch = "h_guard_exclusions", timeoutTicks = 400)
+    public static void guardExclusionsLeaveListedAlone(GameTestHelper helper) {
+        PolyTests.guardExclusionsLeaveListedAlone(helper);
     }
 
     @GameTest(template = "empty", batch = "f_aquifer", timeoutTicks = 20000)
