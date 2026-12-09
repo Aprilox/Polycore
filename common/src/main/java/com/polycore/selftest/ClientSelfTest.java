@@ -132,6 +132,15 @@ public final class ClientSelfTest {
                 boolean running = st == null || st.getBoolean("benchRunning");
                 if ((running || wait < 100) && wait < 3600) return;
                 log(!running, "gallery: benchmark finished");
+                // A pile of invulnerable pigs takes most of the tick: the Lag page shows the exception the analysis suggests
+                mc.player.commandUnsigned("summon pig ~3 ~ ~ {Invulnerable:1b}");
+                for (int i = 0; i < 9; i++) mc.player.commandUnsigned("execute as @e[type=pig] at @s run summon pig ~ ~ ~ {Invulnerable:1b}");
+                mc.player.commandUnsigned("polycore lag analyze 5");
+                next(24);
+            }
+            case 24 -> { // gallery: the 5 s analysis is over, remove the pigs before the pages are captured
+                if (wait < 200) return;
+                mc.player.commandUnsigned("kill @e[type=pig]");
                 shot = 0;
                 next(21);
             }

@@ -82,6 +82,7 @@ public final class PolyCommands {
                 .then(Commands.literal("threads").requires(Permissions::canEdit)
                         .then(Commands.argument("count", IntegerArgumentType.integer(0, WorldgenPool.maxThreads()))
                                 .executes(c -> setValue(c, Settings.POOL_THREADS, Integer.toString(IntegerArgumentType.getInteger(c, "count"))))))
+                .then(exceptionNode())
                 .then(Commands.literal("reload").requires(Permissions::canEdit).executes(PolyCommands::reload))
                 .then(Commands.literal("pregen").requires(Permissions::canEdit)
                         .then(Commands.literal("start")
@@ -116,6 +117,8 @@ public final class PolyCommands {
         if (p == null) {
             if (page.equals("server.lag")) {
                 for (String l : LagMonitor.textSummary()) s.sendSuccess(Component.literal(l), false);
+            } else if (page.equals("server.exceptions")) {
+                for (String which : EXCEPTION_LISTS) printExceptions(s, which);
             } else if (page.equals("server.guard")) {
                 for (String l : com.polycore.guard.TpsGuard.textSummary()) s.sendSuccess(Component.literal(l), false);
             } else {
@@ -186,9 +189,125 @@ public final class PolyCommands {
     }
 
     private static int reload(CommandContext<CommandSourceStack> c) {
-        PolyConfig.load();
+        String err = PolyConfig.load();
+        if (err != null) {
+            Notifier.send(c.getSource(), Notifier.Level.ERROR, "Config not reloaded", err);
+            return 0;
+        }
+        com.polycore.util.Conflicts.rescan();
         Settings.applyRuntime();
         Notifier.send(c.getSource(), Notifier.Level.SUCCESS, "Config reloaded", PolyConfig.file().getFileName().toString());
+        return 1;
+    }
+
+    // ------------------------------------------------------------------ exceptions (polycore.json lists)
+
+    /** Command name of each list: conflictIgnoredMods, conflictForcedOff, guardExclusions. */
+    private static final List<String> EXCEPTION_LISTS = List.of("conflicts", "forceoff", "guard");
+    private static final java.util.regex.Pattern GUARD_RULE = java.util.regex.Pattern.compile("[a-z0-9_.\\-]+(:[a-z0-9_./\\-]+)?");
+
+    /** /polycore exception [conflicts|forceoff|guard] [list|add|remove] [value]. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> exceptionNode() {
+        var node = Commands.literal("exception").executes(c -> openMenu(c, "server.exceptions"));
+        for (String which : EXCEPTION_LISTS) {
+            node.then(Commands.literal(which)
+                    .executes(c -> exceptionList(c, which))
+                    .then(Commands.literal("list").executes(c -> exceptionList(c, which)))
+                    .then(Commands.literal("add").requires(Permissions::canEdit)
+                            .then(Commands.argument("value", StringArgumentType.greedyString())
+                                    .suggests((c, b) -> SharedSuggestionProvider.suggest(exceptionCandidates(which), b))
+                                    .executes(c -> exceptionEdit(c, which, true))))
+                    .then(Commands.literal("remove").requires(Permissions::canEdit)
+                            .then(Commands.argument("value", StringArgumentType.greedyString())
+                                    .suggests((c, b) -> SharedSuggestionProvider.suggest(exceptions(which), b))
+                                    .executes(c -> exceptionEdit(c, which, false)))));
+        }
+        return node;
+    }
+
+    public static List<String> exceptions(String which) {
+        PolyConfig.Data d = PolyConfig.get();
+        return switch (which) {
+            case "conflicts" -> d.conflictIgnoredMods;
+            case "forceoff" -> d.conflictForcedOff;
+            default -> d.guardExclusions;
+        };
+    }
+
+    /** Loaded mods (as the conflict lines name them), optimization names, or entity IDs and their mods. */
+    private static java.util.stream.Stream<String> exceptionCandidates(String which) {
+        return switch (which) {
+            case "conflicts" -> org.spongepowered.asm.mixin.Mixins.getConfigs().stream()
+                    .map(cfg -> com.polycore.util.Conflicts.modName(cfg.getName()).toLowerCase(java.util.Locale.ROOT))
+                    .filter(m -> !m.startsWith("polycore")).distinct().sorted();
+            case "forceoff" -> Arrays.stream(com.polycore.util.Conflicts.Feature.values()).map(Enum::name);
+            default -> net.minecraft.core.Registry.ENTITY_TYPE.keySet().stream()
+                    .flatMap(id -> java.util.stream.Stream.of(id.getNamespace(), id.toString())).distinct().sorted();
+        };
+    }
+
+    /** Players with the client mod see the Exceptions page; the console and vanilla clients get text. Returns the count. */
+    private static int exceptionList(CommandContext<CommandSourceStack> c, String which) {
+        ServerPlayer p = c.getSource().getPlayer();
+        if (p != null && Notifier.hasClientMod(p)) openMenu(c, "server.exceptions");
+        else printExceptions(c.getSource(), which);
+        return exceptions(which).size();
+    }
+
+    private static void printExceptions(CommandSourceStack s, String which) {
+        List<String> l = exceptions(which);
+        String line = "/polycore exception " + which + ": " + (l.isEmpty() ? "none" : String.join(", ", l))
+                + (which.equals("forceoff") && !l.isEmpty() ? " (off by config)" : "");
+        s.sendSuccess(Component.literal(line), false);
+    }
+
+    /** Adds or removes one value, saves polycore.json and applies it at once (conflict check rerun, Guard cache reset). */
+    private static int exceptionEdit(CommandContext<CommandSourceStack> c, String which, boolean add) {
+        CommandSourceStack s = c.getSource();
+        boolean upper = which.equals("forceoff");
+        String raw = StringArgumentType.getString(c, "value").strip();
+        String v = upper ? raw.toUpperCase(java.util.Locale.ROOT) : raw.toLowerCase(java.util.Locale.ROOT);
+        String err = null;
+        if (add && upper && Arrays.stream(com.polycore.util.Conflicts.Feature.values()).noneMatch(f -> f.name().equals(v))) {
+            err = "Unknown optimization \"" + raw + "\" (known: " + String.join(", ",
+                    Arrays.stream(com.polycore.util.Conflicts.Feature.values()).map(Enum::name).toList()) + ")";
+        } else if (add && which.equals("guard") && !GUARD_RULE.matcher(v).matches()) {
+            err = "Use a mod ID (create) or an entity or item ID (minecraft:villager)";
+        } else if (add && (v.isEmpty() || v.chars().anyMatch(Character::isWhitespace))) {
+            err = "Use the mod's name as the console's conflict line shows it, without spaces";
+        }
+        List<String> list = new java.util.ArrayList<>(exceptions(which));
+        if (err == null && !(add ? !list.contains(v) && list.add(v) : list.remove(v))) {
+            err = add ? v + " is already listed" : v + " is not in the list";
+        }
+        if (err != null) {
+            Notifier.send(s, Notifier.Level.ERROR, "Exception not changed", err);
+            return 0;
+        }
+        PolyConfig.Data d = PolyConfig.get();
+        List<String> fresh = PolyConfig.cleanList(list, upper); // a new list object: TpsGuard drops its cache
+        switch (which) {
+            case "conflicts" -> d.conflictIgnoredMods = fresh;
+            case "forceoff" -> d.conflictForcedOff = fresh;
+            default -> d.guardExclusions = fresh;
+        }
+        PolyConfig.save();
+        String changed = "";
+        if (!which.equals("guard")) {
+            var before = com.polycore.util.Conflicts.reasons();
+            var after = com.polycore.util.Conflicts.rescan();
+            List<String> on = new java.util.ArrayList<>(), off = new java.util.ArrayList<>();
+            for (var f : com.polycore.util.Conflicts.Feature.values()) {
+                if (before.containsKey(f) && !after.containsKey(f)) on.add(f.label + (f.replaces() ? " (risky: Polycore replaces this code)" : ""));
+                if (!before.containsKey(f) && after.containsKey(f)) off.add(f.label);
+            }
+            if (!on.isEmpty()) changed += "; back on: " + String.join(", ", on);
+            if (!off.isEmpty()) changed += "; now off: " + String.join(", ", off);
+            if (on.isEmpty() && off.isEmpty()) changed += "; no optimization changed";
+        }
+        Notifier.send(s, Notifier.Level.SUCCESS, "Exceptions", (add ? "Added " : "Removed ") + v + " (" + which + ", saved)" + changed);
+        ServerPlayer p = s.getPlayer();
+        if (p != null && Notifier.hasClientMod(p)) PolyNetwork.sendState(p);
         return 1;
     }
 
