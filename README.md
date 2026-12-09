@@ -38,9 +38,15 @@ Chunk generation is optimized first. Other parts of the game follow, as long as 
 | **Fast aquifers** | Underground water and lava are decided for every air block. Polycore reuses the work shared by neighbouring blocks: aquifers about 25% faster, noise stage about 10% faster, same world. |
 | **Parallel pre-generation** | Pre-generates an area with every core busy (cores × 8 chunks in flight, versus 32 for `/neoforge generate`). The "Keep TPS stable" mode slows down by itself when the server starts to lag. |
 
-Polycore never uses more threads than the machine has logical cores.
+Polycore never uses more threads than the machine has logical cores. On a single-core machine, parallel generation
+gains nothing and makes tick spikes higher, so the worldgen pool and the parallel stages stay off below 2 cores
+(`parallelMinCores` in `polycore.json`, or `/polycore set parallelGeneration.minCores`, 1 to 64; the menu and the
+console say why). Fast aquifers stay on. On 2 cores parallel generation still gained in our runs, so it stays on.
 
-Measured on a 20-thread CPU (radius 16): **28.6 → 67.4 chunks/s (+135%)**, average tick time 30 → 10 ms.
+Measured on a 20-thread CPU, dedicated NeoForge 26.3 server, built-in A/B benchmark (`/polycore bench 16`, twelve
+runs of 0.5.1 and 0.6.0, which perform the same): **100 → 150 chunks/s (+50%)**, with about ±10% from one run to the
+next. Polycore's own cost stays under 1% of the server tick, and the world is identical
+([parity fingerprint](#checking-vanilla-parity)). Your gain depends on your CPU: run the benchmark on your own machine.
 
 ## TPS Guard
 
@@ -154,7 +160,7 @@ editing the file followed by `/polycore reload`.
 |---|---|---|
 | `conflictIgnoredMods` | `/polycore exception conflicts add <mod>` | That mod's changes never turn an optimization off (use the name the console's conflict line shows). Only for a mod you know is compatible. |
 | `conflictForcedOff` | `/polycore exception forceoff add <optimization>` | Keeps an optimization off whatever the check finds (`WORLDGEN_POOL`, `PARALLEL_STAGES`, `FAST_AQUIFER`, `ITEM_MERGE`, `XP_MERGE`, `MOB_AI`, `SPAWN_LIMIT`, `SIM_DISTANCE`); the menu and the console say "off by config". |
-| `guardExclusions` | `/polycore exception guard add <id>` | The TPS Guard never slows or merges these: a mod ID (`create`, all of its entities and items) or one entity or item ID (`minecraft:villager`). |
+| `guardExclusions` | `/polycore exception guard add <id>` | The TPS Guard never slows the AI of these mobs nor merges these items: a mod ID (`create`, all of its entities and items) or one entity or item ID (`minecraft:villager`). Mob caps and simulation distance, when the Guard lowers them, still apply to everything. |
 
 Example (other keys left out):
 
@@ -167,9 +173,9 @@ Example (other keys left out):
 }
 ```
 
-## Compatibility
+## Conflicts with other mods
 
-Polycore only adds to Minecraft's code (it never replaces a method), and checks at every start which game methods
+Polycore never overwrites a Minecraft method (it hooks into them), and checks at every start which game methods
 other mods change. When another mod changes the same code as one of its optimizations in a way that cannot run
 together with it, that optimization stays off, the menu (Optimizations, TPS Guard) and the console say which mod and which method, and operators get a toast when
 they join. Remove that mod and the optimization comes back by itself at the next start. No mod is checked by name:
@@ -231,7 +237,7 @@ range has its own branch, named after its newest version (`mc/<version>`; `main`
 named after its range, `polycore-<loader>-<first>-<last>-<version>.jar` (`polycore-<loader>-<mc>-<version>.jar` for a
 single version), and declares exactly the versions where a real server was tested and the world generation matched
 vanilla (`/polycore hash`, optimizations on and off). New features are made on `main` first, then carried to the
-range branches. Every jar is the same Polycore version (0.5.1); only the Minecraft range and the loader differ.
+range branches. Every published jar is the same Polycore version (0.5.1; 0.6.0 comes to every range at once); only the Minecraft range and the loader differ.
 
 **Available** means published, **in progress** built and tested but not published yet, **planned** not ported yet.
 
