@@ -275,7 +275,7 @@ public final class PolyTests {
                 "A full ID matches that ID only");
         PolyConfig.Data c = PolyConfig.get();
         boolean enabled = c.guardEnabled, items = c.guardItemMerge, ai = c.guardMobAi, spawn = c.guardSpawnLimit, sim = c.guardSimDistance;
-        int threshold = c.guardThresholdMs;
+        int threshold = c.guardThresholdMs, aiDistance = c.guardMobAiDistance;
         java.util.List<String> keep = c.guardExclusions;
         MinecraftServer server = helper.getLevel().getServer();
         Runnable restore = () -> {
@@ -285,6 +285,7 @@ public final class PolyTests {
             c.guardSpawnLimit = spawn;
             c.guardSimDistance = sim;
             c.guardThresholdMs = threshold;
+            c.guardMobAiDistance = aiDistance;
             c.guardExclusions = keep;
             TpsGuard.reset(server);
         };
@@ -293,6 +294,8 @@ public final class PolyTests {
             c.guardEnabled = c.guardItemMerge = c.guardMobAi = true;
             c.guardSpawnLimit = c.guardSimDistance = false;
             c.guardThresholdMs = 45;
+            // Mock players of other tests stay in the level and may stand near this structure: "far" = over 1 block.
+            c.guardMobAiDistance = 1;
             c.guardExclusions = java.util.List.of();
             TpsGuard.reset(server);
             TpsGuard.update(server, 60, 1_000_000L);
