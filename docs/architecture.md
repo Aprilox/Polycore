@@ -71,6 +71,25 @@ reobfuscates the jar (`reobfJarJar`), declares the mixin configs in the MANIFEST
 Forge 48 – 49). Build it with `cd forge && ./gradlew build`; `gradle/publish.gradle` finds the branch folder from it.
 Forge's dev launcher turns each classpath folder into a module, so classes and resources are built into one folder.
 
+## Conflicts with other mods
+
+`util/Conflicts` reads, at start and on `/polycore reload`, the mixins every other mod applied to the classes an
+optimization touches (`Conflicts.Feature`: one or more class + methods). Each Feature says whether Polycore's change
+always runs the original code (`replaces = false`: worldgen pool, item and XP merging, spawn limit wrap a call or
+modify a return value) or not (`replaces = true`: fast aquifers cancel the original, far mob AI skips ticks, parallel
+stages run the original on several threads at once, the simulation distance is set by Polycore itself). Another mod's
+change to one of those methods, read from its mixin class (`IMixinInfo.getClassNode`), is then:
+
+- compatible when the Feature keeps the original and the change composes (`@Inject`, `@WrapOperation`, `@WrapMethod`,
+  `@WrapWithCondition`, `@ModifyExpressionValue`, `@ModifyReturnValue`, `@ModifyReceiver`, `@ModifyArg(s)`,
+  `@ModifyVariable`): the optimization stays on, the console logs "stays on: … compatible";
+- blocking otherwise (`@Overwrite`, `@Redirect`, `@ModifyConstant`, an unknown annotation, or any change to a Feature
+  that replaces the code): the optimization is off with the mod, method, mixin and annotation as its reason.
+
+`conflictIgnoredMods` and `conflictForcedOff` (config) apply on top. The self-test mixins (`mixin/selftest`, game test
+runs only) play one blocking mod (`@Inject` on `PlayerList.setSimulationDistance`) and one compatible mod (`@Inject` on
+the `ExperienceOrb.scanForMerges` Polycore wraps).
+
 ## Adding a loader
 
 1. Add the loader project next to `common/`, `neoforge/`, `fabric/` and `forge/` and include `common`'s sources.

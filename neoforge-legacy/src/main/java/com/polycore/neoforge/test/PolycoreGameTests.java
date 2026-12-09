@@ -72,4 +72,9 @@ public final class PolycoreGameTests {
     public static void conflictsSeeOtherModsOnly(GameTestHelper helper) {
         PolyTests.conflictsSeeOtherModsOnly(helper);
     }
+
+    @GameTest(template = "empty", batch = "h_guard_exclusions", timeoutTicks = 400)
+    public static void guardExclusionsLeaveListedAlone(GameTestHelper helper) {
+        PolyTests.guardExclusionsLeaveListedAlone(helper);
+    }
 }
