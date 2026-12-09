@@ -38,6 +38,10 @@
   production client: no mixin error or crash, the same terrain with and without the optimizations; the worldgen pool,
   fast aquifers and simulation distance turn off because of C2ME, item merging because of Lithium and the mob spawn
   limit because of VMP, each with its reason in the log. Generation there is C2ME's, so Polycore adds no speed-up to it.
+  On a dedicated Forge 1.20.1 server running the public Create Live 5 pack (92 mods, Create 0.5.1 and about 18 Create
+  add-ons, KubeJS, Clumps...) and its production client: no mixin error or crash, the same terrain with and without the
+  optimizations, and only XP orb merging turns off, because of Clumps. In two runs, 256 forced chunks took 12 s and
+  19 s with Polycore, against 25 s and 23 s without.
 - **Pre-generation on an empty server.** Since Minecraft 1.21.2 an empty dedicated server pauses after
   `pause-when-empty-seconds`; a pre-generation started from the console then crawled at a few chunks per second.
   The server now keeps running while a pre-generation runs, and pauses again once it ends.
