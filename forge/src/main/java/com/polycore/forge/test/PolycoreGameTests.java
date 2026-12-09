@@ -30,6 +30,7 @@ public final class PolycoreGameTests {
         FUNCTIONS.register("laganalysisseesentitiesandblockentities", () -> PolyTests::lagAnalysisSeesEntitiesAndBlockEntities);
         FUNCTIONS.register("guardstepsupandbackdown", () -> PolyTests::guardStepsUpAndBackDown);
         FUNCTIONS.register("guardneverslowsprotectedmobs", () -> PolyTests::guardNeverSlowsProtectedMobs);
+        FUNCTIONS.register("guardexclusionsleavelistedalone", () -> PolyTests::guardExclusionsLeaveListedAlone);
         FUNCTIONS.register("fastaquifersmatchvanilla", () -> PolyTests::fastAquifersMatchVanilla);
         FUNCTIONS.register("conflictsseeothermodsonly", () -> PolyTests::conflictsSeeOtherModsOnly);
         FUNCTIONS.register(modBus);

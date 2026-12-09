@@ -263,7 +263,7 @@ public final class PregenManager {
             lines.add(String.format("Area: radius %d (%d chunks per phase), dimension %s",
                     radius, (2 * radius + 1) * (2 * radius + 1), level.dimension().location()));
             String block = Optimization.WORLDGEN_POOL.blockReason();
-            if (block != null) lines.add("Warning: " + block + " - only concurrency changes between phases.");
+            if (block != null) lines.add("Note: " + block + " - the Polycore phase runs without the dedicated pool.");
             lines.add("");
             for (PhaseResult r : results) {
                 lines.add(String.format("[%s] optimizations %s, %d chunks in flight", r.name(), r.optimized() ? "ON" : "OFF", r.concurrency()));
