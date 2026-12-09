@@ -460,12 +460,15 @@ public final class PolyTests {
             java.util.Map<com.polycore.util.Conflicts.Feature, String> now = com.polycore.util.Conflicts.rescan();
             String aquifer = com.polycore.optim.Optimization.FAST_AQUIFER.blockReason();
             helper.assertTrue(aquifer != null && aquifer.contains("off by config"), "conflictForcedOff turns fast aquifers off, got " + aquifer);
+            helper.assertTrue(com.polycore.util.Conflicts.aquiferBlocked == Boolean.TRUE && !com.polycore.gen.WorldgenHooks.fastAquifer(),
+                    "The aquifer hot path follows the rescan at once");
             if (selfTest) helper.assertTrue(!now.containsKey(com.polycore.util.Conflicts.Feature.SIM_DISTANCE),
                     "An ignored mod no longer turns the simulation distance off: " + now);
             cfg.conflictIgnoredMods = java.util.List.of();
             cfg.conflictForcedOff = java.util.List.of();
             now = com.polycore.util.Conflicts.rescan();
             helper.assertTrue(com.polycore.optim.Optimization.FAST_AQUIFER.blockReason() == null, "Fast aquifers back on once the list is empty");
+            helper.assertTrue(com.polycore.util.Conflicts.aquiferBlocked == Boolean.FALSE, "The aquifer hot path is free again after the rescan");
             if (selfTest) helper.assertTrue(now.containsKey(com.polycore.util.Conflicts.Feature.SIM_DISTANCE),
                     "Without the exception the self-test mod turns the simulation distance off again");
         } finally {

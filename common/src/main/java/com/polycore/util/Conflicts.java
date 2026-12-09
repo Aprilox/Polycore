@@ -103,6 +103,8 @@ public final class Conflicts {
     @Nullable
     private static final java.lang.reflect.Field TARGETING_MIXINS = findTargetingField();
     private static volatile Map<Feature, String> reasons;
+    /** FAST_AQUIFER's decision, set with each scan; null until the first one. Read directly for every air block. */
+    public static volatile Boolean aquiferBlocked;
 
     @Nullable
     private static java.lang.reflect.Field findTargetingField() {
@@ -135,7 +137,7 @@ public final class Conflicts {
         return reasons().get(f);
     }
 
-    /** Read on hot paths (every air block for the aquifers): one volatile read and an array lookup once scanned. */
+    /** One volatile read and an array lookup once scanned (the aquifers read {@link #aquiferBlocked} instead). */
     public static boolean blocked(Feature f) {
         return reasons().containsKey(f);
     }
@@ -146,14 +148,19 @@ public final class Conflicts {
     }
 
     private static synchronized Map<Feature, String> scan() {
-        if (reasons == null) reasons = compute();
+        if (reasons == null) publish(compute());
         return reasons;
     }
 
     /** Checks again with the current config (/polycore reload): ignored mods and forced-off features apply at once. */
     public static synchronized Map<Feature, String> rescan() {
-        reasons = compute();
+        publish(compute());
         return reasons;
+    }
+
+    private static void publish(Map<Feature, String> r) {
+        reasons = r;
+        aquiferBlocked = r.containsKey(Feature.FAST_AQUIFER);
     }
 
     private static Map<Feature, String> compute() {
