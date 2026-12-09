@@ -17,6 +17,6 @@ abstract class ExperienceOrbMixin {
 
     @WrapOperation(method = "scanForEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/AABB;inflate(D)Lnet/minecraft/world/phys/AABB;"))
     private AABB polycore$mergeRadius(AABB box, double radius, Operation<AABB> original) {
-        return original.call(box, TpsGuard.xpMergeActive() ? 2.0 : radius);
+        return original.call(box, TpsGuard.xpMergeActive() && !TpsGuard.excluded((ExperienceOrb) (Object) this) ? 2.0 : radius);
     }
 }

@@ -155,6 +155,17 @@ public final class StatsSnapshot {
         root.putInt("benchDefaultRadius", PolyConfig.get().benchDefaultRadius);
 
         root.put("conflicts", Conflicts.toTag());
+        CompoundTag ex = new CompoundTag(); // polycore.json exception lists, shown read-only on the Exceptions page
+        for (String which : java.util.List.of("conflicts", "forceoff", "guard")) {
+            ListTag l = new ListTag();
+            for (String v : com.polycore.command.PolyCommands.exceptions(which)) {
+                Conflicts.Feature f = which.equals("forceoff") ? java.util.Arrays.stream(Conflicts.Feature.values())
+                        .filter(x -> x.name().equals(v)).findFirst().orElse(null) : null;
+                l.add(net.minecraft.nbt.StringTag.valueOf(f != null ? f.label + " (" + v + "): off by config" : v));
+            }
+            ex.put(which, l);
+        }
+        root.put("exceptions", ex);
         return root;
     }
 }

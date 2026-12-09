@@ -26,6 +26,9 @@ public final class Hooks {
     /** Every Polycore mixin applied, with the target class tree (Mixin keeps changing it until the class is defined). */
     private static final List<Applied> APPLIED = new CopyOnWriteArrayList<>();
 
+    /** Self-test mixins that ran (mixin/selftest, test runs only): proof that another mod's change runs next to ours. */
+    public static final java.util.Set<String> SELF_TEST_RAN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private Hooks() {}
 
     /** Called by the mixin plugin after a Polycore mixin was applied to a class. */
