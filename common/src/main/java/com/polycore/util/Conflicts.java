@@ -42,39 +42,56 @@ public final class Conflicts {
     private record Live(Spot mojang, String owner, String[] methods, Map<String, String> toMojang) {}
 
     public enum Feature {
-        WORLDGEN_POOL("Dedicated worldgen pool",
+        WORLDGEN_POOL("Dedicated worldgen pool", false,
                 new Spot("net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator", "buildTerrain"),
                 new Spot("net/minecraft/world/level/chunk/ChunkGenerator", "createBiomes")),
-        PARALLEL_STAGES("Parallel surface & carvers",
+        // Calls the original, but on other threads at the same time: another mod's code there may not expect it.
+        PARALLEL_STAGES("Parallel surface & carvers", true,
                 new Spot("net/minecraft/world/level/chunk/status/ChunkStep", "apply"),
                 new Spot("net/minecraft/server/level/GenerationChunkHolder", "applyStep", "scheduleChunkGenerationTask"),
                 new Spot("net/minecraft/server/level/ChunkMap", "applyStep"),
                 new Spot("net/minecraft/server/level/ChunkGenerationTask", "*")),
-        FAST_AQUIFER("Fast aquifers",
+        FAST_AQUIFER("Fast aquifers", true, // cancels the original computation
                 new Spot("net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer", "computeSubstance")),
-        ITEM_MERGE("Item merging",
+        ITEM_MERGE("Item merging", false,
                 new Spot("net/minecraft/world/entity/item/ItemEntity", "mergeWithNeighbours", "tryToMerge", "isMergable", "areMergable", "merge")),
-        XP_MERGE("XP orb merging",
+        XP_MERGE("XP orb merging", false,
                 new Spot("net/minecraft/world/entity/ExperienceOrb", "scanForMerges", "canMerge", "merge", "tryMergeToExisting")),
-        MOB_AI("Far mob AI",
+        MOB_AI("Far mob AI", true, // skips the AI ticks, so another mod's change there is skipped too
                 new Spot("net/minecraft/world/entity/Mob", "serverAiStep"),
                 new Spot("net/minecraft/world/entity/ai/Brain", "tick")),
-        SPAWN_LIMIT("Mob spawn limit",
+        SPAWN_LIMIT("Mob spawn limit", false,
                 new Spot("net/minecraft/world/entity/MobCategory", "getMaxInstancesPerChunk"),
                 new Spot("net/minecraft/world/level/NaturalSpawner$SpawnState", "canSpawnForCategoryGlobal", "canSpawnForCategoryLocal"),
                 new Spot("net/minecraft/world/level/LocalMobCapCalculator$MobCounts", "canSpawn")),
-        SIM_DISTANCE("Simulation distance",
+        // No hook: Polycore sets the distance itself, so another mod changing it would fight over the value.
+        SIM_DISTANCE("Simulation distance", true,
                 new Spot("net/minecraft/server/players/PlayerList", "setSimulationDistance"),
                 new Spot("net/minecraft/server/level/ServerChunkCache", "setSimulationDistance"),
                 new Spot("net/minecraft/server/level/DistanceManager", "updateSimulationDistance"));
 
         public final String label;
+        /** True when Polycore's change does not always run the original code: any change by another mod blocks it. */
+        final boolean replaces;
         private final Spot[] spots;
 
-        Feature(String label, Spot... spots) {
+        Feature(String label, boolean replaces, Spot... spots) {
             this.label = label;
+            this.replaces = replaces;
             this.spots = spots;
         }
+    }
+
+    /** Injectors that run alongside others on the same method (Mixin and MixinExtras chain them). */
+    private static final Set<String> COMPOSES = Set.of("Inject", "WrapOperation", "WrapMethod", "WrapWithCondition",
+            "ModifyExpressionValue", "ModifyReturnValue", "ModifyReceiver", "ModifyArg", "ModifyArgs", "ModifyVariable");
+
+    /**
+     * Whether another mod's change of the given kind (annotation simple name) turns the feature off: always when
+     * Polycore replaces the code; otherwise only @Overwrite, @Redirect, @ModifyConstant and unknown kinds.
+     */
+    public static boolean blocks(Feature f, String kind) {
+        return f.replaces || !COMPOSES.contains(kind);
     }
 
     private static final String OWN_CONFIG = "polycore.mixins.json";
@@ -269,14 +286,19 @@ public final class Conflicts {
             for (IMixinInfo mixin : targeting(info)) {
                 String config = mixin.getConfig() != null ? mixin.getConfig().getName() : "unknown";
                 if (OWN_CONFIG.equals(config)) continue;
-                String method = touchedMethod(mixin.getClassNode(0), spot.owner(), spot.methods(), refmap(mixin));
-                if (method != null) {
+                for (Hit hit : touched(mixin.getClassNode(0), spot.owner(), spot.methods(), refmap(mixin))) {
                     String mojang = spot.mojang().owner();
                     String mixinClass = mixin.getClassName().substring(mixin.getClassName().lastIndexOf('.') + 1);
                     String why = modName(config) + " also changes " + mojang.substring(mojang.lastIndexOf('/') + 1)
-                            .replace('$', '.') + "." + spot.toMojang().getOrDefault(method, method) + " (mixin " + mixinClass + ")";
-                    if (!ignored.contains(modName(config).toLowerCase(java.util.Locale.ROOT))) return why;
-                    Polycore.LOGGER.info("[Polycore] {} stays on: {}, ignored by config (conflictIgnoredMods)", feature.label, why);
+                            .replace('$', '.') + "." + spot.toMojang().getOrDefault(hit.method(), hit.method())
+                            + " (mixin " + mixinClass + ", @" + hit.kind() + ")";
+                    if (ignored.contains(modName(config).toLowerCase(java.util.Locale.ROOT))) {
+                        Polycore.LOGGER.info("[Polycore] {} stays on: {}, ignored by config (conflictIgnoredMods)", feature.label, why);
+                    } else if (!blocks(feature, hit.kind())) {
+                        Polycore.LOGGER.info("[Polycore] {} stays on: {}, compatible (both changes run)", feature.label, why);
+                    } else {
+                        return why;
+                    }
                 }
             }
         } catch (Throwable t) {
@@ -285,31 +307,35 @@ public final class Conflicts {
         return null;
     }
 
+    /** One of our methods another mod's mixin changes, with the annotation's simple name (Inject, Overwrite...). */
+    public record Hit(String method, String kind) {}
+
     /**
-     * First of our methods targeted by an injector (any annotation with a "method" value) or an @Overwrite. An
-     * injector on every method ("*") only counts where its injection point really is: at the start or end of every
-     * method, or inside one of ours (checked against Minecraft's own bytecode).
+     * Our methods targeted by an injector (any annotation with a "method" value) or an @Overwrite. An injector on
+     * every method ("*") only counts where its injection point really is: at the start or end of every method, or
+     * inside one of ours (checked against Minecraft's own bytecode).
      */
-    @Nullable
-    static String touchedMethod(@Nullable ClassNode mixin, String owner, String[] ours, UnaryOperator<String> remap) {
-        if (mixin == null || mixin.methods == null) return null;
+    public static List<Hit> touched(@Nullable ClassNode mixin, String owner, String[] ours, UnaryOperator<String> remap) {
+        List<Hit> out = new ArrayList<>();
+        if (mixin == null || mixin.methods == null) return out;
         for (MethodNode m : mixin.methods) {
             for (List<AnnotationNode> list : Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (list == null) continue;
                 for (AnnotationNode a : list) {
+                    String kind = a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1);
                     if ("Lorg/spongepowered/asm/mixin/Overwrite;".equals(a.desc)) {
                         String hit = match(m.name, ours);
-                        if (hit != null) return hit;
+                        if (hit != null) out.add(new Hit(hit, kind));
                     }
                     for (String target : methodValues(a)) {
                         String name = targetName(remap.apply(target));
                         String hit = name.equals("*") ? wildcardHit(a, owner, ours, remap) : match(name, ours);
-                        if (hit != null) return hit;
+                        if (hit != null) out.add(new Hit(hit, kind));
                     }
                 }
             }
         }
-        return null;
+        return out;
     }
 
     /** For a "*" injector: the first of our methods that holds its injection point, or null. */

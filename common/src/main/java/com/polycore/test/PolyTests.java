@@ -366,6 +366,32 @@ public final class PolyTests {
 
     // ------------------------------------------------------------------ conflicts with other mods
 
+    /** Another mod's change composes with a feature that keeps the original code, unless it replaces it too. */
+    private static void compatibleOrBlocking(GameTestHelper helper) {
+        for (String kind : java.util.List.of("Inject", "WrapOperation", "ModifyExpressionValue")) {
+            helper.assertFalse(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.XP_MERGE, kind), kind + " composes");
+            helper.assertTrue(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.FAST_AQUIFER, kind),
+                    kind + " on a replaced method still blocks");
+        }
+        for (String kind : java.util.List.of("Overwrite", "Redirect", "ModifyConstant", "SomethingNew")) {
+            helper.assertTrue(com.polycore.util.Conflicts.blocks(com.polycore.util.Conflicts.Feature.ITEM_MERGE, kind), kind + " blocks");
+        }
+        // A synthetic mixin: @Inject then @Redirect on the same method, both read with their kind.
+        org.objectweb.asm.tree.ClassNode mixin = new org.objectweb.asm.tree.ClassNode();
+        mixin.methods = new java.util.ArrayList<>();
+        for (String desc : java.util.List.of("Lorg/spongepowered/asm/mixin/injection/Inject;", "Lorg/spongepowered/asm/mixin/injection/Redirect;")) {
+            org.objectweb.asm.tree.MethodNode m = new org.objectweb.asm.tree.MethodNode(0, "h" + mixin.methods.size(), "()V", null, null);
+            org.objectweb.asm.tree.AnnotationNode a = new org.objectweb.asm.tree.AnnotationNode(desc);
+            a.values = new java.util.ArrayList<>(java.util.List.of("method", java.util.List.of("scanForMerges()V")));
+            m.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+            mixin.methods.add(m);
+        }
+        var hits = com.polycore.util.Conflicts.touched(mixin, "net/minecraft/world/entity/ExperienceOrb", new String[] {"scanForMerges"},
+                java.util.function.UnaryOperator.identity());
+        helper.assertTrue(hits.equals(java.util.List.of(new com.polycore.util.Conflicts.Hit("scanForMerges", "Inject"),
+                new com.polycore.util.Conflicts.Hit("scanForMerges", "Redirect"))), "Both changes are read with their kind: " + hits);
+    }
+
     /** Polycore's own mixins never count; the self-test mixin (test runs only) plays another mod. */
     public static void conflictsSeeOtherModsOnly(GameTestHelper helper) {
         helper.assertTrue(com.polycore.util.Conflicts.targetName("computeSubstance").equals("computeSubstance"), "plain name");
@@ -386,6 +412,7 @@ public final class PolyTests {
         t.methods.add(m);
         helper.assertTrue(com.polycore.util.Hooks.uncalled(t, java.util.List.of("onX", "onY")).equals(java.util.List.of("onY")),
                 "Only the uncalled handler is reported");
+        compatibleOrBlocking(helper);
         com.polycore.util.Conflicts.reasons();
         helper.assertTrue(com.polycore.util.Hooks.missing().isEmpty(), "Every Polycore hook must apply: " + com.polycore.util.Hooks.missing());
 
@@ -408,6 +435,10 @@ public final class PolyTests {
                             + TpsGuard.Measure.ITEM_MERGE.blockReason());
             helper.assertTrue(com.polycore.util.Conflicts.applied("net/minecraft/world/entity/item/ItemEntity").contains("ItemEntitySelfTestMixin"),
                     "The '*' self-test mixin must be applied for this check to mean something");
+            helper.assertTrue(com.polycore.util.Conflicts.applied("net/minecraft/world/entity/ExperienceOrb").contains("ExperienceOrbSelfTestMixin"),
+                    "The compatible self-test mixin must be applied for XP merging staying on to mean something");
+            helper.assertTrue(!com.polycore.util.Conflicts.blocked(com.polycore.util.Conflicts.Feature.XP_MERGE),
+                    "An @Inject next to Polycore's wrap of ExperienceOrb.scanForMerges must leave XP merging on");
         }
         conflictExceptions(helper, selfTest);
         exceptionCommand(helper);

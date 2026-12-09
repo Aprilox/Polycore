@@ -165,10 +165,13 @@ Example (other keys left out):
 ## Compatibility
 
 Polycore only adds to Minecraft's code (it never replaces a method), and checks at every start which game methods
-other mods change. When another mod changes the same code as one of its optimizations, that optimization stays off,
-the menu (Optimizations, TPS Guard) and the console say which mod and which method, and operators get a toast when
+other mods change. When another mod changes the same code as one of its optimizations in a way that cannot run
+together with it, that optimization stays off, the menu (Optimizations, TPS Guard) and the console say which mod and which method, and operators get a toast when
 they join. Remove that mod and the optimization comes back by itself at the next start. No mod is checked by name:
-any mod that changes the same code is seen. The tools (analyzer, pre-generation, benchmark) always work. To keep an
+any mod that changes the same code is seen. A change that simply runs alongside Polycore's (for example an extra
+`@Inject` next to the item or XP merging, the worldgen pool or the spawn limit) keeps the optimization on and is only
+noted in the console ("compatible"); a mod that replaces the same code, or any change where Polycore itself replaces
+it (fast aquifers, far mob AI, parallel stages, simulation distance), still turns it off. The tools (analyzer, pre-generation, benchmark) always work. To keep an
 optimization on next to a mod you know is compatible, or to keep one off, see [Exceptions](#exceptions).
 
 ## Building from source
