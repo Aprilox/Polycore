@@ -285,6 +285,8 @@ public final class VanillaMenu extends ChestMenu {
                 lore.add(String.format("  %.2f ms %s", t.getDoubleOr("ms", 0), t.getStringOr("type", "")));
                 lore.add(String.format("    at %s %d %d %d", t.getStringOr("dim", "").replace("minecraft:", ""), t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)));
             }
+            CompoundTag tip = last.getCompoundOrEmpty("suggest");
+            if (!tip.isEmpty()) lore.add("Suggestion (not applied): " + tip.getStringOr("command", ""));
             lore.add("Full report in polycore-reports/");
         } else {
             lore.add("No detailed analysis yet.");

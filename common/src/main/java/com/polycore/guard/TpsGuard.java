@@ -15,7 +15,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -35,7 +39,7 @@ public final class TpsGuard {
                         + "fewer entities to tick."),
         MOB_AI("mob_ai", "Far mob AI", Conflicts.Feature.MOB_AI, Settings.GUARD_MOB_AI, Settings.GUARD_MOB_AI_DISTANCE,
                 "Mobs far from every player choose what to do 2 to 4 times less often; they keep moving normally. Never "
-                        + "slowed: villagers, tamed, named or leashed mobs, bosses and mobs that are fighting. Create "
+                        + "slowed: villagers, tamed, named or leashed mobs, bosses, mobs that are fighting and the IDs listed in guardExclusions. Create "
                         + "contraptions are not mobs and are never touched."),
         SPAWN_LIMIT("spawn_limit", "Mob spawn limit", Conflicts.Feature.SPAWN_LIMIT, Settings.GUARD_SPAWN_LIMIT, Settings.GUARD_SPAWN_PERCENT,
                 "Natural mob caps are lowered, so fewer new mobs spawn. Mob spawners are not affected."),
@@ -121,7 +125,7 @@ public final class TpsGuard {
 
     /** Full-AI interval for a mob: 1 = every evaluation (normal), 4 or 8 = slowed. Re-checked every 20 ticks. */
     public static int aiInterval(Mob m) {
-        if (m instanceof AbstractVillager || m.hasCustomName() || m.isLeashed() || m.isPassenger() || m.isVehicle()
+        if (excluded(m) || m instanceof AbstractVillager || m.hasCustomName() || m.isLeashed() || m.isPassenger() || m.isVehicle()
                 || (m instanceof TamableAnimal t && t.isTame()) || (m instanceof AbstractHorse h && h.isTamed())
                 || m instanceof EnderDragon || m instanceof WitherBoss || m.getTarget() != null || m.hurtTime > 0) {
             return 1;
@@ -134,6 +138,35 @@ public final class TpsGuard {
         if (nearest < r * r) return 1;
         slowedCounter++;
         return nearest < 4 * r * r ? 4 : 8;
+    }
+
+    // ------------------------------------------------------------------ exclusions (guardExclusions)
+
+    /** Verdict per EntityType or Item, valid for the list it was computed from (a reload or an edit brings a new list). */
+    private static final java.util.Map<Object, Boolean> excludedCache = new java.util.concurrent.ConcurrentHashMap<>();
+    @Nullable
+    private static volatile List<String> cacheFor = null;
+
+    /** Whether the Guard must leave this entity alone: its type (or, for a dropped item, the item) matches guardExclusions. */
+    public static boolean excluded(Entity e) {
+        List<String> rules = PolyConfig.get().guardExclusions;
+        if (rules.isEmpty()) return false;
+        if (rules != cacheFor) {
+            excludedCache.clear();
+            cacheFor = rules;
+        }
+        if (excludedCache.computeIfAbsent(e.getType(), t -> matches(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()), rules))) return true;
+        if (!(e instanceof ItemEntity item)) return false;
+        net.minecraft.world.item.Item it = item.getItem().getItem();
+        return excludedCache.computeIfAbsent(it, i -> matches(BuiltInRegistries.ITEM.getKey(it), rules));
+    }
+
+    /** "create" matches every ID of the mod create; "minecraft:zombie" matches that ID only. Rules are lower case. */
+    public static boolean matches(@Nullable ResourceLocation id, List<String> rules) {
+        if (id == null) return false;
+        String full = id.toString();
+        for (String r : rules) if (r.indexOf(':') < 0 ? r.equals(id.getNamespace()) : r.equals(full)) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ state machine

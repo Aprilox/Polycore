@@ -1,5 +1,6 @@
 package com.polycore.optim;
 
+import com.polycore.config.PolyConfig;
 import com.polycore.settings.Setting;
 import com.polycore.settings.Settings;
 import com.polycore.util.Conflicts;
@@ -88,11 +89,15 @@ public enum Optimization {
     /** Why it cannot run (another mod changes the same code, or its hook did not apply on this Minecraft version; see util/Conflicts), or null. */
     public String blockReason() {
         return switch (this) {
-            case WORLDGEN_POOL -> Conflicts.reason(Conflicts.Feature.WORLDGEN_POOL);
-            case PARALLEL_STAGES -> Conflicts.reason(Conflicts.Feature.PARALLEL_STAGES);
+            case WORLDGEN_POOL -> or(PolyConfig.fewCoresReason(), Conflicts.reason(Conflicts.Feature.WORLDGEN_POOL));
+            case PARALLEL_STAGES -> or(PolyConfig.fewCoresReason(), Conflicts.reason(Conflicts.Feature.PARALLEL_STAGES));
             case FAST_AQUIFER -> Conflicts.reason(Conflicts.Feature.FAST_AQUIFER);
             default -> null;
         };
+    }
+
+    private static String or(String a, String b) {
+        return a != null ? a : b;
     }
 
     public boolean isActive() {
