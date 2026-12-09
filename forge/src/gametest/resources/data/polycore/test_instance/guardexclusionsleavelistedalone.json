@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "polycore:guardexclusionsleavelistedalone",
+  "environment": "polycore:h_guard_exclusions",
+  "structure": "polycore:empty",
+  "max_ticks": 400
+}

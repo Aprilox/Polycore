@@ -62,6 +62,8 @@ public final class PolyConfig {
         public int guardSpawnPercent = 50;
         public boolean guardSimDistance = false;
         public int guardSimDistanceMin = 6;
+        /** Entity, item or mod IDs ("create", "minecraft:villager") the TPS Guard never slows or merges. */
+        public java.util.List<String> guardExclusions = new java.util.ArrayList<>();
 
         /** Mods (as named in the console's conflict lines) whose mixins never turn an optimization off. */
         public java.util.List<String> conflictIgnoredMods = new java.util.ArrayList<>();
@@ -136,6 +138,7 @@ public final class PolyConfig {
         d.guardSimDistanceMin = clamp(d.guardSimDistanceMin, 2, 32);
         d.conflictIgnoredMods = cleanList(d.conflictIgnoredMods, false);
         d.conflictForcedOff = cleanList(d.conflictForcedOff, true);
+        d.guardExclusions = cleanList(d.guardExclusions, false);
     }
 
     /** Trimmed, lower case (upper for feature names), no blank entry, no duplicate; null becomes an empty list. */

@@ -234,6 +234,66 @@ public final class PolyTests {
         helper.succeed();
     }
 
+    /** guardExclusions under a forced Guard: listed mobs keep their full AI, listed items keep vanilla merging. */
+    public static void guardExclusionsLeaveListedAlone(GameTestHelper helper) {
+        helper.assertTrue(TpsGuard.matches(net.minecraft.resources.Identifier.parse("create:belt"), java.util.List.of("create")), "A mod ID matches all its IDs");
+        helper.assertFalse(TpsGuard.matches(net.minecraft.resources.Identifier.parse("minecraft:zombie_villager"), java.util.List.of("minecraft:zombie")),
+                "A full ID matches that ID only");
+        PolyConfig.Data c = PolyConfig.get();
+        boolean enabled = c.guardEnabled, items = c.guardItemMerge, ai = c.guardMobAi, spawn = c.guardSpawnLimit, sim = c.guardSimDistance;
+        int threshold = c.guardThresholdMs;
+        java.util.List<String> keep = c.guardExclusions;
+        MinecraftServer server = helper.getLevel().getServer();
+        Runnable restore = () -> {
+            c.guardEnabled = enabled;
+            c.guardItemMerge = items;
+            c.guardMobAi = ai;
+            c.guardSpawnLimit = spawn;
+            c.guardSimDistance = sim;
+            c.guardThresholdMs = threshold;
+            c.guardExclusions = keep;
+            TpsGuard.reset(server);
+        };
+        java.util.List<net.minecraft.world.entity.item.ItemEntity> drops = new java.util.ArrayList<>();
+        try {
+            c.guardEnabled = c.guardItemMerge = c.guardMobAi = true;
+            c.guardSpawnLimit = c.guardSimDistance = false;
+            c.guardThresholdMs = 45;
+            c.guardExclusions = java.util.List.of();
+            TpsGuard.reset(server);
+            TpsGuard.update(server, 60, 1_000_000L);
+            TpsGuard.update(server, 60, 1_010_000L);
+            helper.assertTrue(TpsGuard.itemMergeActive() && TpsGuard.mobAiActive(), "Guard forced: item merging and far mob AI");
+            net.minecraft.world.entity.monster.zombie.Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
+            Pig pig = helper.spawn(EntityTypes.PIG, new BlockPos(3, 1, 1));
+            helper.assertTrue(TpsGuard.aiInterval(zombie) > 1, "Without exceptions a far zombie is slowed");
+            c.guardExclusions = PolyConfig.cleanList(java.util.List.of("Minecraft:Zombie", "minecraft:stone"), false);
+            helper.assertTrue(TpsGuard.aiInterval(zombie) == 1, "A zombie excluded by minecraft:zombie keeps its full AI");
+            helper.assertTrue(TpsGuard.aiInterval(pig) > 1, "A pig not excluded is still slowed");
+            // 1.5 blocks apart: vanilla never merges them, the Guard's 2 blocks does unless the item is excluded.
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.STONE, 0.5f, 1f, 2.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.STONE, 2.0f, 1f, 2.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 0.5f, 1f, 4.5f));
+            drops.add(helper.spawnItem(net.minecraft.world.item.Items.DIRT, 2.0f, 1f, 4.5f));
+        } catch (RuntimeException e) {
+            restore.run();
+            throw e;
+        }
+        helper.succeedWhen(() -> {
+            // Kept by reference: the test structure is only 3 blocks wide.
+            int stones = 0, dirts = 0;
+            for (net.minecraft.world.entity.item.ItemEntity it : drops) {
+                if (it.isRemoved()) continue;
+                if (it.getItem().is(net.minecraft.world.item.Items.STONE)) stones++;
+                if (it.getItem().is(net.minecraft.world.item.Items.DIRT) && it.getItem().getCount() == 2) dirts++;
+            }
+            helper.assertTrue(TpsGuard.itemMergeActive(), "The Guard must still merge items");
+            helper.assertTrue(dirts == 1, "Two dirt items 1.5 blocks apart merge under the Guard");
+            helper.assertTrue(stones == 2, "Two excluded stone items must not merge (" + stones + " left)");
+            restore.run();
+        });
+    }
+
     // ------------------------------------------------------------------ fast aquifers
 
     /** Overworld terrain with and without the fast aquifers must be identical, blocks and scheduled fluids. */
