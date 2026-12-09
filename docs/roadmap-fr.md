@@ -63,6 +63,21 @@ Tout ce que fait le Guard est affiché en direct dans le menu (quelle mesure est
 2. Retirer APT du client **et du serveur dédié** (APT agit côté serveur).
 3. Activer le TPS Guard, re-mesurer dans les mêmes conditions, comparer les rapports.
 
+## Étape 5 : Polycore 0.6.0 (en cours)
+
+Une version majeure pour toutes les versions de Minecraft et tous les loaders (1.18.2 → 26.3) :
+
+1. **Exceptions dans `config/polycore.json`**, modifiables par `/polycore exception` et visibles dans le menu :
+   - `conflictIgnoredMods` : mods dont les changements ne coupent plus aucune optimisation (l'admin sait qu'ils sont compatibles) ;
+   - `conflictForcedOff` : optimisations coupées d'office ;
+   - `guardExclusions` : `modid` ou `modid:id`, entités et items que le TPS Guard ne touche jamais (IA, fusion).
+2. **Moins de conflits** : une optimisation n'est coupée que si l'autre mod remplace le même code
+   (`@Overwrite`, `@Redirect`, ou un code que Polycore remplace lui-même), plus quand son changement compose avec celui de Polycore.
+3. **Plus rapide** : mesurer d'abord (bench, MSPT, profil, coût propre de Polycore), puis optimiser les points chauds,
+   chaque gain mesuré avant/après, monde identique (hash de parité).
+
+Les fichiers 0.5.0 et 0.5.1 restent en ligne : la 0.6.0 s'ajoute (les modpacks gardent leur fichier).
+
 ## Plus tard
 
 - Compatibilité multi-loader : Fabric, Forge (voir `docs/architecture.md`).

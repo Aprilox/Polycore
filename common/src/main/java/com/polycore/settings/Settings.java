@@ -14,6 +14,7 @@ public final class Settings {
     public static final String WORLDGEN_POOL = "worldgenPool.enabled";
     public static final String POOL_THREADS = "worldgenPool.threads";
     public static final String POOL_PRIORITY = "worldgenPool.priority";
+    public static final String PARALLEL_MIN_CORES = "parallelGeneration.minCores";
     public static final String PARALLEL_STAGES = "parallelStages.enabled";
     public static final String FAST_AQUIFER = "fastAquifer.enabled";
     public static final String PROFILER = "profiler.enabled";
@@ -54,6 +55,10 @@ public final class Settings {
                 "Threads used by the Polycore pool. Auto = cores - 2. Never more than this machine's logical cores.",
                 0, PolyConfig::cores, "Auto", "",
                 () -> PolyConfig.get().worldgenPoolThreads, v -> PolyConfig.get().worldgenPoolThreads = v));
+        add(Setting.integer(PARALLEL_MIN_CORES, "Generation", "Parallel generation from",
+                "Below this many logical cores, the dedicated pool and parallel stages stay off (no gain measured on 1 "
+                        + "core, +19 % on 2). 1 = always on.", 1, () -> 64, null, "cores",
+                () -> PolyConfig.get().parallelMinCores, v -> PolyConfig.get().parallelMinCores = v));
         add(Setting.integer(POOL_PRIORITY, "Generation", "Pool thread priority",
                 "1 to 10, 5 = normal. Lower it to favour the main server thread.", 1, () -> 10, null, "",
                 () -> PolyConfig.get().worldgenPoolPriority, v -> PolyConfig.get().worldgenPoolPriority = v));

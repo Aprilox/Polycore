@@ -39,6 +39,7 @@ public final class PolycoreGameTests {
             new Test("laganalysisseesentitiesandblockentities", "d_lag", 200000, PolyTests::lagAnalysisSeesEntitiesAndBlockEntities),
             new Test("guardstepsupandbackdown", "e_guard", 100, PolyTests::guardStepsUpAndBackDown),
             new Test("guardneverslowsprotectedmobs", "e_guard", 100, PolyTests::guardNeverSlowsProtectedMobs),
+            new Test("guardexclusionsleavelistedalone", "h_guard_exclusions", 400, PolyTests::guardExclusionsLeaveListedAlone),
             new Test("fastaquifersmatchvanilla", "f_aquifer", 400000, PolyTests::fastAquifersMatchVanilla),
             new Test("conflictsseeothermodsonly", "g_conflicts", 100, PolyTests::conflictsSeeOtherModsOnly));
 
