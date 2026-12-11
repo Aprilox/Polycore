@@ -1526,7 +1526,7 @@ public final class PolyScreen extends Screen {
         text("Polycore v" + Services.PLATFORM.modVersion(), contentX + PAD, y + 6, Theme.TEXT);
         int ty = wrapped(body, contentX + PAD, y + 20, contentW - 2 * PAD - 50, Theme.MUTED);
         text("Author: Aprilox", contentX + PAD, ty + 8, Theme.TEXT);
-        text("License: MIT", contentX + PAD, ty + 20, Theme.MUTED);
+        text("License: Polycore License (all rights reserved)", contentX + PAD, ty + 20, Theme.MUTED);
         text("Loader: " + Services.PLATFORM.loaderName() + " - Minecraft " + Services.PLATFORM.minecraftVersion(),
                 contentX + PAD, ty + 32, Theme.MUTED);
         y += h + GAP;

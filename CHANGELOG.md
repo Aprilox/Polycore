@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+- **Fixed:** the About page of the menu said "License: MIT". Polycore is under its own license (all rights
+  reserved, free to use; see `LICENSE`), and the page now says so.
+
 ## 0.6.0
 
 - **Exceptions in the config.** Three lists of `config/polycore.json` decide what Polycore leaves alone:
