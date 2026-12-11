@@ -103,28 +103,28 @@ Feedback appears as toasts (or in the action bar for players without the client 
 Captured in a real game at 1920×1080 (NeoForge 1.21.1, dedicated server, right after an A/B benchmark).
 
 **Dashboard**: live chunk speed, tick time, CPU and memory, last benchmark, thread pool and recent activity.
-![Dashboard](branding/screenshots/menu-server-dashboard.png)
+![Dashboard](branding/screenshots/menu-dashboard.png)
 
 **Lag analyzer**: where every tick goes, detailed analysis and the log of lag spikes.
-![Lag analyzer](branding/screenshots/menu-server-lag.png)
+![Lag analyzer](branding/screenshots/menu-lag-analyzer.png)
 
 **Worldgen profiler**: time spent in each chunk generation stage.
-![Worldgen profiler](branding/screenshots/menu-server-profiler.png)
+![Worldgen profiler](branding/screenshots/menu-profiler.png)
 
 **Tools**: pre-generation, A/B benchmark and parity fingerprint.
-![Tools](branding/screenshots/menu-server-tools.png)
+![Tools](branding/screenshots/menu-tools.png)
 
 **Optimizations**: every optimization with its live state and an on/off switch.
-![Optimizations](branding/screenshots/menu-server-optimizations.png)
+![Optimizations](branding/screenshots/menu-optimizations.png)
 
 **TPS Guard**: the measures it takes while the server falls behind.
-![TPS Guard](branding/screenshots/menu-server-guard.png)
+![TPS Guard](branding/screenshots/menu-tps-guard.png)
 
 **HUD overlay** (top left): TPS, chunk speed and tick time while you play.
-![HUD overlay](branding/screenshots/hud-in-game.png)
+![HUD overlay](branding/screenshots/hud-enable.png)
 
-More pages: [this game](branding/screenshots/menu-client-overview.png), [preferences](branding/screenshots/menu-client-settings.png),
-[reports](branding/screenshots/menu-server-reports.png), [server settings](branding/screenshots/menu-server-settings.png), [about](branding/screenshots/menu-about.png).
+More pages: [this game](branding/screenshots/menu-overview.png), [preferences](branding/screenshots/menu-preferences.png),
+[reports](branding/screenshots/menu-reports.png), [server settings](branding/screenshots/menu-settings.png), [about](branding/screenshots/menu-about.png).
 
 ## Commands
 

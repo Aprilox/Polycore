@@ -39,12 +39,13 @@ Dans le jeu, la liste des mods affiche déjà le logo, l'auteur et la descriptio
 ## Captures d'écran (galerie CurseForge et Modrinth)
 
 Les captures du menu sont dans `branding/screenshots/` : 1920×1080, sans métadonnées, une par page du menu
-(`menu-server-dashboard.png`, `menu-server-lag.png`, `menu-server-profiler.png`, `menu-server-tools.png`,
-`menu-server-guard.png`, `menu-server-optimizations.png`, `menu-server-exceptions.png`, `menu-server-reports.png`, `menu-server-settings.png`,
-`menu-client-overview.png`, `menu-client-settings.png`, `menu-about.png`) et `hud-in-game.png` (HUD en jeu).
+(`menu-dashboard.png`, `menu-lag-analyzer.png`, `menu-profiler.png`, `menu-tools.png`,
+`menu-tps-guard.png`, `menu-optimizations.png`, `menu-exceptions.png`, `menu-reports.png`, `menu-settings.png`,
+`menu-overview.png`, `menu-preferences.png`, `menu-about.png`) et `hud-enable.png` (HUD en jeu). Chaque nom suit le
+titre de la galerie (« Menu Lag analyzer » → `menu-lag-analyzer.png`, « HUD Enable » → `hud-enable.png`).
 Elles conviennent telles quelles à la galerie CurseForge (onglet *Images*) et à celle de Modrinth (*Gallery*,
-« featured » : `menu-server-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
-Elles sont prises par un vrai client de jeu (NeoForge 1.21.1, serveur dédié, joueur opérateur, juste après un
+« featured » : `menu-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
+Elles sont prises par un vrai client de jeu (NeoForge 26.3, serveur dédié, joueur opérateur, juste après un
 benchmark A/B) : à refaire quand le menu change.
 
 ## Publication automatique (Gradle)

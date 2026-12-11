@@ -88,6 +88,11 @@ public final class PolyScreen extends Screen {
         return NAV.stream().map(Nav::id).toList();
     }
 
+    /** The sidebar label of a page id. */
+    public static String pageLabel(String id) {
+        return NAV.stream().filter(n -> n.id.equals(id)).map(Nav::label).findFirst().orElse(id);
+    }
+
     private static boolean isKnownPage(String id) {
         for (Nav n : NAV) if (n.id.equals(id)) return true;
         return false;
