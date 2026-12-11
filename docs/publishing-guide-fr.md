@@ -40,7 +40,7 @@ Dans le jeu, la liste des mods affiche déjà le logo, l'auteur et la descriptio
 
 Les captures du menu sont dans `branding/screenshots/` : 1920×1080, sans métadonnées, une par page du menu
 (`menu-server-dashboard.png`, `menu-server-lag.png`, `menu-server-profiler.png`, `menu-server-tools.png`,
-`menu-server-guard.png`, `menu-server-optimizations.png`, `menu-server-reports.png`, `menu-server-settings.png`,
+`menu-server-guard.png`, `menu-server-optimizations.png`, `menu-server-exceptions.png`, `menu-server-reports.png`, `menu-server-settings.png`,
 `menu-client-overview.png`, `menu-client-settings.png`, `menu-about.png`) et `hud-in-game.png` (HUD en jeu).
 Elles conviennent telles quelles à la galerie CurseForge (onglet *Images*) et à celle de Modrinth (*Gallery*,
 « featured » : `menu-server-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
