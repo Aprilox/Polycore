@@ -2,6 +2,11 @@
 
 ## 0.6.1
 
+- **Block entities in the lag analysis.** The detailed analysis listed the 10 costliest sources, entities and block
+  entities mixed: on a server with many entities (mobs, items, Create contraptions) they filled the list and no
+  block entity ever showed. It now keeps the 10 costliest entities and the 10 costliest block entities, and the
+  menu shows them in two lists ("Costliest entities", "Costliest block entities"), each with its position and a
+  teleport button for operators. The report lists both.
 - **Fixed:** the About page of the menu said "License: MIT". Polycore is under its own license (all rights
   reserved, free to use; see `LICENSE`), and the page now says so.
 

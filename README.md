@@ -71,7 +71,7 @@ Each measure and its setting can be switched from the menu (Server > TPS Guard) 
 - **Parity fingerprint**: hashes the generated blocks around you, to prove the terrain is identical to vanilla.
 - **Lag analyzer**: where each tick's time goes (chunks, mob spawning, redstone, entities, block entities, network,
   autosave, other mods), the real TPS and a log of lag spikes. A detailed analysis times every entity and block
-  entity and lists the costliest ones with their coordinates; operators can teleport to them. It can start by
+  entity and lists the costliest entities and the costliest block entities with their coordinates; operators can teleport to them. It can start by
   itself when the server lags, and operators can opt in to lag alerts. When one mod or one entity type takes at
   least half of the measured time (2 ms per tick or more), the analysis suggests the matching
   [exception](#exceptions): `/polycore exception conflicts add <mod>` if that mod also turns a Polycore optimization
