@@ -53,6 +53,10 @@ public final class PolyCommands {
                 .then(Commands.literal("menu").executes(c -> openMenu(c, "server.dashboard")))
                 .then(Commands.literal("status").executes(c -> openMenu(c, "server.optimizations")))
                 .then(Commands.literal("stats").executes(c -> openMenu(c, "server.dashboard")))
+                .then(Commands.literal("conflicts").executes(c -> {
+                    for (String l : com.polycore.util.Conflicts.textSummary()) c.getSource().sendSuccess(Component.literal(l), false);
+                    return 1;
+                }))
                 .then(Commands.literal("profiler")
                         .executes(c -> openMenu(c, "server.profiler"))
                         .then(Commands.literal("reset").requires(Permissions::canEdit).executes(PolyCommands::profilerReset)))

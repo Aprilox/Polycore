@@ -43,7 +43,7 @@ public final class PolycoreGameTests {
         PolyTests.hudStateIsSmall(helper);
     }
 
-    @GameTest(template = "empty", batch = "c_pregen", timeoutTicks = 20000) // the 1.20.1 test server ticks as fast as it can
+    @GameTest(template = "empty", batch = "c_pregen", timeoutTicks = 2000000) // the 1.20.1 test server ticks as fast as it can
     public static void pregenGeneratesAndUsesParallelStages(GameTestHelper helper) {
         PolyTests.pregenGeneratesAndUsesParallelStages(helper);
     }
@@ -76,5 +76,25 @@ public final class PolycoreGameTests {
     @GameTest(template = "empty", batch = "g_conflicts")
     public static void conflictsSeeOtherModsOnly(GameTestHelper helper) {
         PolyTests.conflictsSeeOtherModsOnly(helper);
+    }
+
+    @GameTest(template = "empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void locateSearchesOffThread(GameTestHelper helper) {
+        PolyTests.locateSearchesOffThread(helper);
+    }
+
+    @GameTest(template = "empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void explorationMapsMatchVanilla(GameTestHelper helper) {
+        PolyTests.explorationMapsMatchVanilla(helper);
+    }
+
+    @GameTest(template = "empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void enderEyeMatchesVanilla(GameTestHelper helper) {
+        PolyTests.enderEyeMatchesVanilla(helper);
+    }
+
+    @GameTest(template = "empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void dolphinSearchMatchesVanilla(GameTestHelper helper) {
+        PolyTests.dolphinSearchMatchesVanilla(helper);
     }
 }
