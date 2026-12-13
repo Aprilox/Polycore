@@ -65,7 +65,7 @@ def generateSpots = tasks.register('generatePolycoreSpots') {
         def spots = [:]
         (spotsSource.text =~ /new Spot\(("[^)]*)\)/).each { m ->
             def args = (m[1] =~ /"([^"]+)"/).collect { it[1] }
-            spots[args[0]] = args.drop(1)
+            spots[args[0]] = (spots[args[0]] ?: []) + args.drop(1) // an owner can be watched by several features
         }
         def tiny = tinyFile.get()
         def header = tiny.readLines().first().split('\t')
