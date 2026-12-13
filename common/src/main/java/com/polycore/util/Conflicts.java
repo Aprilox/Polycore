@@ -533,6 +533,16 @@ public final class Conflicts {
         }
     }
 
+    /** /polycore conflicts: which other mod took over which optimization (each search path apart), and why. */
+    public static List<String> textSummary() {
+        Map<Feature, String> r = reasons();
+        if (r.isEmpty()) return List.of("No other mod changes the code Polycore optimizes: every optimization can run.");
+        List<String> out = new ArrayList<>();
+        out.add("Left to other mods (back on by itself once that mod is removed):");
+        r.forEach((f, why) -> out.add(" - " + f.label + ": " + why + "." + keepOnHint(f, why)));
+        return out;
+    }
+
     public static ListTag toTag() {
         ListTag list = new ListTag();
         reasons().forEach((f, why) -> {

@@ -487,6 +487,8 @@ public final class PolyTests {
             helper.assertTrue(!eyes.isEmpty(), "still searching");
             var flies = ((com.polycore.mixin.EyeOfEnderAccessor) eyes.get(0)).polycore$target();
             helper.assertTrue(target.equals(flies), "The eye flies to " + flies + ", vanilla's to " + target);
+            // The next batch may reuse this place: a player left here would count as near its mobs (guardneverslowsprotectedmobs).
+            level.getServer().getPlayerList().remove(player);
         });
     }
 
@@ -500,12 +502,19 @@ public final class PolyTests {
         Dolphin dolphin = helper.spawn(EntityTypes.DOLPHIN, new BlockPos(1, 1, 1));
         BlockPos found = level.findNearestMapStructure(net.minecraft.tags.StructureTags.DOLPHIN_LOCATED, dolphin.blockPosition(), 50, false);
         long before = com.polycore.locate.AsyncLocate.backgroundSearches();
+        // The self-test mod takes this path (conflictsseeothermodsonly): set it aside here to test Polycore's search.
+        PolyConfig.Data cfg = PolyConfig.get();
+        java.util.List<String> keepIgnored = cfg.conflictIgnoredMods;
+        cfg.conflictIgnoredMods = java.util.List.of("polycore-selftest");
+        com.polycore.util.Conflicts.rescan();
         dolphin.setGotFish(true);
         helper.succeedWhen(() -> {
             BlockPos treasure = ((com.polycore.mixin.DolphinAccessor) dolphin).polycore$treasurePos();
             helper.assertTrue(found != null ? treasure != null : !dolphin.gotFish(), "still searching");
             helper.assertTrue(java.util.Objects.equals(treasure, found), "The dolphin swims to " + treasure + ", vanilla's to " + found);
             helper.assertTrue(com.polycore.locate.AsyncLocate.backgroundSearches() > before, "The dolphin searched on the server thread");
+            cfg.conflictIgnoredMods = keepIgnored;
+            com.polycore.util.Conflicts.rescan();
         });
     }
 
@@ -662,7 +671,7 @@ public final class PolyTests {
         java.util.Map<com.polycore.util.Conflicts.Feature, String> found = com.polycore.util.Conflicts.reasons();
         boolean selfTest = Boolean.getBoolean("polycore.selftest");
         for (com.polycore.util.Conflicts.Feature f : com.polycore.util.Conflicts.Feature.values()) {
-            if (selfTest && f == com.polycore.util.Conflicts.Feature.SIM_DISTANCE) continue;
+            if (selfTest && (f == com.polycore.util.Conflicts.Feature.SIM_DISTANCE || f == com.polycore.util.Conflicts.Feature.DOLPHIN_TREASURE)) continue;
             helper.assertFalse(found.containsKey(f), "Polycore's own mixins must not count as a conflict: " + f + " " + found.get(f));
         }
         if (selfTest) {
@@ -673,6 +682,30 @@ public final class PolyTests {
                             + com.polycore.util.Conflicts.applied("net/minecraft/server/players/PlayerList")
                             + "; ServerLevel: " + com.polycore.util.Conflicts.applied("net/minecraft/server/level/ServerLevel"));
             helper.assertTrue(TpsGuard.Measure.SIM_DISTANCE.blockReason() != null, "The simulation distance measure must be off");
+            // A mod changing one search path keeps that path; the other paths and the setting stay Polycore's.
+            String dolphin = found.get(com.polycore.util.Conflicts.Feature.DOLPHIN_TREASURE);
+            helper.assertTrue(dolphin != null && dolphin.contains("polycore-selftest") && dolphin.contains("DolphinSelfTestMixin"),
+                    "Another mod changing the dolphins' treasure search must be found, got: " + dolphin);
+            helper.assertFalse(com.polycore.locate.AsyncLocate.active(com.polycore.util.Conflicts.Feature.DOLPHIN_TREASURE),
+                    "The dolphins' search is left to the other mod");
+            for (var f : java.util.List.of(com.polycore.util.Conflicts.Feature.LOCATE_COMMAND, com.polycore.util.Conflicts.Feature.TREASURE_MAP,
+                    com.polycore.util.Conflicts.Feature.TRADE_MAP, com.polycore.util.Conflicts.Feature.ENDER_EYE)) {
+                helper.assertTrue(com.polycore.locate.AsyncLocate.active(f), f + " must stay in the background: " + com.polycore.util.Conflicts.reason(f));
+            }
+            helper.assertTrue(com.polycore.optim.Optimization.ASYNC_LOCATE.blockReason() == null,
+                    "One path taken by another mod leaves the setting on: " + com.polycore.optim.Optimization.ASYNC_LOCATE.blockReason());
+            java.util.List<String> text = new java.util.ArrayList<>();
+            var server = helper.getLevel().getServer();
+            var src = server.createCommandSourceStack().withSuppressedOutput();
+            text.addAll(com.polycore.util.Conflicts.textSummary());
+            try {
+                helper.assertTrue(server.getCommands().getDispatcher().execute("polycore conflicts", src) == 1, "/polycore conflicts runs");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(text.stream().anyMatch(l -> l.contains("Background search: dolphins") && l.contains("polycore-selftest")
+                            && l.contains("/polycore exception conflicts add polycore-selftest")),
+                    "/polycore conflicts names the mod that took the dolphins' path: " + text);
             helper.assertTrue(TpsGuard.Measure.ITEM_MERGE.blockReason() == null,
                     "A '*' mixin whose injection point is not in the item merging code must not block it: "
                             + TpsGuard.Measure.ITEM_MERGE.blockReason());
