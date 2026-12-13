@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "polycore:explorationmapsmatchvanilla",
+  "environment": "polycore:i_locate",
+  "structure": "polycore:empty",
+  "max_ticks": 6000
+}
