@@ -25,6 +25,15 @@ import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.animal.dolphin.Dolphin;
+import net.minecraft.world.entity.projectile.EyeOfEnder;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
  * Bodies of the automated server-side tests (each loader registers them as game tests), run with {@code gradlew runGameTestServer} (or tools/test/gametests.bat).
@@ -347,7 +356,8 @@ public final class PolyTests {
     public static void locateSearchesOffThread(GameTestHelper helper) {
         var level = helper.getLevel();
         var server = level.getServer();
-        net.minecraft.core.BlockPos from = helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
+        withStructures(server);
+        net.minecraft.core.BlockPos from = FAR;
         var structures = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getOrThrow(net.minecraft.tags.StructureTags.VILLAGE);
         Thread serverThread = Thread.currentThread();
@@ -356,7 +366,9 @@ public final class PolyTests {
         var vanillaBiome = level.findClosestBiome3d(b -> true, from, 6400, 32, 64);
         java.util.concurrent.atomic.AtomicReference<String> structure = new java.util.concurrent.atomic.AtomicReference<>();
         java.util.concurrent.atomic.AtomicReference<String> biome = new java.util.concurrent.atomic.AtomicReference<>();
-        helper.assertTrue(com.polycore.locate.AsyncLocate.active(), "Background search must be on: " + Optimization.ASYNC_LOCATE.blockReason());
+        helper.assertTrue(vanilla != null, "The test world must have villages to compare against");
+        helper.assertTrue(com.polycore.locate.AsyncLocate.active(com.polycore.util.Conflicts.Feature.LOCATE_COMMAND),
+                "Background search must be on: " + Optimization.ASYNC_LOCATE.blockReason());
         java.util.concurrent.atomic.AtomicReference<Thread> searchedOn = new java.util.concurrent.atomic.AtomicReference<>();
         com.polycore.locate.AsyncLocate.run(server, () -> {
             searchedOn.set(Thread.currentThread());
@@ -384,6 +396,117 @@ public final class PolyTests {
 
     private static Object pos(com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, ?> p) {
         return p == null ? null : p.getFirst();
+    }
+
+    /** Far from the test grid: the structures found there never reach a test area. */
+    private static final BlockPos FAR = new BlockPos(40_000, 64, 40_000);
+
+    /**
+     * The game test world (a flat desert) is made without structures, so every search finds nothing. i_locate, the
+     * last batch, turns them on to compare real villages and strongholds, and leaves them on.
+     */
+    private static void withStructures(MinecraftServer server) {
+        var s = server.getWorldGenSettings();
+        if (!s.options().generateStructures()) ((com.polycore.mixin.MinecraftServerAccessor) server).polycore$setWorldGenSettings(
+                new net.minecraft.world.level.levelgen.WorldGenSettings(s.options().withStructures(true), s.dimensions()));
+    }
+
+    /** A vanilla reference: the background search off for this call (the setting is read live). */
+    private static <T> T vanilla(java.util.function.Supplier<T> call) {
+        boolean before = PolyConfig.get().asyncLocateEnabled;
+        PolyConfig.get().asyncLocateEnabled = false;
+        try {
+            return call.get();
+        } finally {
+            PolyConfig.get().asyncLocateEnabled = before;
+        }
+    }
+
+    /**
+     * Treasure maps of chests and of cartographers (26.3 trades run the same function with the villager) get their id
+     * at once and their content after the background search: then the very map vanilla makes (center, scale, biome
+     * preview, target decoration).
+     */
+    public static void explorationMapsMatchVanilla(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        withStructures(level.getServer());
+        var villages = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getOrThrow(net.minecraft.tags.StructureTags.VILLAGE);
+        var function = net.minecraft.world.level.storage.loot.functions.ExplorationMapFunction.makeExplorationMap(villages)
+                .setMapDecoration(net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X).setZoom((byte) 1)
+                .setSkipKnownStructures(false).build();
+        Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
+        var origin = net.minecraft.world.phys.Vec3.atCenterOf(FAR);
+        var chest = new LootContext.Builder(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin)
+                .create(LootContextParamSets.CHEST)).create(java.util.Optional.empty());
+        var trade = new LootContext.Builder(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin)
+                .withParameter(LootContextParams.THIS_ENTITY, villager)
+                .withParameter(LootContextParams.ADDITIONAL_COST_COMPONENT_ALLOWED, net.minecraft.util.Unit.INSTANCE)
+                .create(LootContextParamSets.VILLAGER_TRADE)).create(java.util.Optional.empty());
+        ItemStack reference = vanilla(() -> function.apply(new ItemStack(Items.FILLED_MAP), chest));
+        helper.assertTrue(com.polycore.locate.AsyncLocate.hasTarget(reference), "The test world must have villages for the map to point to");
+        ItemStack fromChest = function.apply(new ItemStack(Items.FILLED_MAP), chest);
+        ItemStack fromTrade = function.apply(new ItemStack(Items.FILLED_MAP), trade);
+        for (ItemStack map : new ItemStack[] {fromChest, fromTrade}) {
+            helper.assertTrue(map.has(DataComponents.MAP_ID) && !com.polycore.locate.AsyncLocate.hasTarget(map),
+                    "The map must get its id at once and its target only after the background search");
+        }
+        helper.succeedWhen(() -> {
+            helper.assertTrue(com.polycore.locate.AsyncLocate.hasTarget(fromChest) && com.polycore.locate.AsyncLocate.hasTarget(fromTrade), "still searching");
+            helper.assertTrue(sameMap(level, reference, fromChest), "The chest map differs from vanilla's");
+            helper.assertTrue(sameMap(level, reference, fromTrade), "The cartographer map differs from vanilla's");
+        });
+    }
+
+    private static boolean sameMap(ServerLevel level, ItemStack a, ItemStack b) {
+        var da = net.minecraft.world.item.MapItem.getSavedData(a, level);
+        var db = net.minecraft.world.item.MapItem.getSavedData(b, level);
+        return da != null && db != null && da.centerX == db.centerX && da.centerZ == db.centerZ && da.scale == db.scale
+                && da.dimension == db.dimension && java.util.Arrays.equals(da.colors, db.colors)
+                && java.util.Objects.equals(a.get(DataComponents.MAP_DECORATIONS), b.get(DataComponents.MAP_DECORATIONS));
+    }
+
+    /** An eye of ender flies only once its background search ends, from where it was thrown, to vanilla's stronghold. */
+    public static void enderEyeMatchesVanilla(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        withStructures(level.getServer());
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        // Placed at the world spawn, whose chunks may unload: an eye saved and loaded again loses its target.
+        player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.ENDER_EYE, 4));
+        BlockPos found = level.findNearestMapStructure(net.minecraft.tags.StructureTags.EYE_OF_ENDER_LOCATED, player.blockPosition(), 100, false);
+        helper.assertTrue(found != null, "The test world must have strongholds");
+        EyeOfEnder expected = new EyeOfEnder(level, player.getX(), player.getY(0.5), player.getZ());
+        expected.signalTo(net.minecraft.world.phys.Vec3.atLowerCornerOf(found));
+        var target = ((com.polycore.mixin.EyeOfEnderAccessor) expected).polycore$target();
+        var around = player.getBoundingBox().inflate(32);
+        Items.ENDER_EYE.use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(level.getEntitiesOfClass(EyeOfEnder.class, around).isEmpty(), "The eye must fly only once its search ends");
+        helper.succeedWhen(() -> {
+            var eyes = level.getEntitiesOfClass(EyeOfEnder.class, around);
+            helper.assertTrue(!eyes.isEmpty(), "still searching");
+            var flies = ((com.polycore.mixin.EyeOfEnderAccessor) eyes.get(0)).polycore$target();
+            helper.assertTrue(target.equals(flies), "The eye flies to " + flies + ", vanilla's to " + target);
+        });
+    }
+
+    /**
+     * A dolphin fed a fish searches in the background and ends as vanilla's: the same treasure, or (no ocean in the
+     * desert test world, so no ruin nor wreck) it gives up.
+     */
+    public static void dolphinSearchMatchesVanilla(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        withStructures(level.getServer());
+        Dolphin dolphin = helper.spawn(EntityTypes.DOLPHIN, new BlockPos(1, 1, 1));
+        BlockPos found = level.findNearestMapStructure(net.minecraft.tags.StructureTags.DOLPHIN_LOCATED, dolphin.blockPosition(), 50, false);
+        long before = com.polycore.locate.AsyncLocate.backgroundSearches();
+        dolphin.setGotFish(true);
+        helper.succeedWhen(() -> {
+            BlockPos treasure = ((com.polycore.mixin.DolphinAccessor) dolphin).polycore$treasurePos();
+            helper.assertTrue(found != null ? treasure != null : !dolphin.gotFish(), "still searching");
+            helper.assertTrue(java.util.Objects.equals(treasure, found), "The dolphin swims to " + treasure + ", vanilla's to " + found);
+            helper.assertTrue(com.polycore.locate.AsyncLocate.backgroundSearches() > before, "The dolphin searched on the server thread");
+        });
     }
 
     // ------------------------------------------------------------------ fast aquifers

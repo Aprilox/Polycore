@@ -53,7 +53,7 @@ public final class Settings {
                 "Aquifers (underground water and lava) reuse the work shared by neighbouring blocks. Same world.",
                 () -> PolyConfig.get().fastAquiferEnabled, v -> PolyConfig.get().fastAquiferEnabled = v));
         add(Setting.bool(ASYNC_LOCATE, "Tick", "Background structure search",
-                "/locate searches run in the background instead of freezing the server. Same result.",
+                "/locate, treasure maps, eyes of ender and dolphins search in the background instead of freezing the server. Same result.",
                 () -> PolyConfig.get().asyncLocateEnabled, v -> PolyConfig.get().asyncLocateEnabled = v));
         add(Setting.integer(POOL_THREADS, "Generation", "Pool threads",
                 "Threads used by the Polycore pool. Auto = cores - 2. Never more than this machine's logical cores.",

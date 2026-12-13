@@ -42,7 +42,10 @@ public final class PolycoreGameTests {
             new Test("guardexclusionsleavelistedalone", "h_guard_exclusions", 400, PolyTests::guardExclusionsLeaveListedAlone),
             new Test("fastaquifersmatchvanilla", "f_aquifer", 400000, PolyTests::fastAquifersMatchVanilla),
             new Test("conflictsseeothermodsonly", "g_conflicts", 100, PolyTests::conflictsSeeOtherModsOnly),
-            new Test("locatesearchesoffthread", "i_locate", 6000, PolyTests::locateSearchesOffThread));
+            new Test("locatesearchesoffthread", "i_locate", 6000, PolyTests::locateSearchesOffThread),
+            new Test("explorationmapsmatchvanilla", "i_locate", 6000, PolyTests::explorationMapsMatchVanilla),
+            new Test("endereyematchesvanilla", "i_locate", 6000, PolyTests::enderEyeMatchesVanilla),
+            new Test("dolphinsearchmatchesvanilla", "i_locate", 6000, PolyTests::dolphinSearchMatchesVanilla));
 
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
             DeferredRegister.create(Registries.TEST_FUNCTION, Polycore.MODID);

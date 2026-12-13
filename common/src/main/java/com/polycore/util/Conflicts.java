@@ -54,11 +54,20 @@ public final class Conflicts {
         FAST_AQUIFER("Fast aquifers", true, // cancels the original computation
                 new Spot("net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer", "computeSubstance")),
         // Cancels the command and runs the search on another thread: another mod's change there would be skipped or run off-thread.
-        LOCATE_COMMAND("Background structure search", true,
+        // One feature per path, each with the search spots they share: another mod keeps the paths it changes.
+        LOCATE_COMMAND("Background structure search", true, search(
                 new Spot("net/minecraft/server/commands/LocateCommand", "locateStructure", "locateBiome"),
-                new Spot("net/minecraft/world/level/chunk/ChunkGenerator", "findNearestMapStructure", "getNearestGeneratedStructure"),
-                new Spot("net/minecraft/server/level/ServerLevel", "findNearestMapStructure", "findClosestBiome3d"),
-                new Spot("net/minecraft/world/level/biome/BiomeSource", "findClosestBiome3d")),
+                new Spot("net/minecraft/server/level/ServerLevel", "findClosestBiome3d"),
+                new Spot("net/minecraft/world/level/biome/BiomeSource", "findClosestBiome3d"))),
+        TREASURE_MAP("Background search: chest treasure maps", true, search(
+                new Spot("net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction", "run", "claimStructureAt"))),
+        TRADE_MAP("Background search: cartographer maps", true, search(
+                new Spot("net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction", "run", "claimStructureAt"),
+                new Spot("net/minecraft/world/item/trading/VillagerTrade", "getOffer"))),
+        ENDER_EYE("Background search: eyes of ender", true, search(
+                new Spot("net/minecraft/world/item/EnderEyeItem", "use"))),
+        DOLPHIN_TREASURE("Background search: dolphins", true, search(
+                new Spot("net/minecraft/world/entity/animal/dolphin/Dolphin$DolphinSwimToTreasureGoal", "start", "canContinueToUse", "tick"))),
         ITEM_MERGE("Item merging", false,
                 new Spot("net/minecraft/world/entity/item/ItemEntity", "mergeWithNeighbours", "tryToMerge", "isMergable", "areMergable", "merge")),
         XP_MERGE("XP orb merging", false,
@@ -89,6 +98,14 @@ public final class Conflicts {
 
         public boolean replaces() {
             return replaces;
+        }
+
+        /** A background search path: its own spots plus the structure search they all run. */
+        private static Spot[] search(Spot... own) {
+            Spot[] all = Arrays.copyOf(own, own.length + 2);
+            all[own.length] = new Spot("net/minecraft/world/level/chunk/ChunkGenerator", "findNearestMapStructure", "getNearestGeneratedStructure");
+            all[own.length + 1] = new Spot("net/minecraft/server/level/ServerLevel", "findNearestMapStructure");
+            return all;
         }
     }
 

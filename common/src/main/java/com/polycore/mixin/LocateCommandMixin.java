@@ -3,6 +3,7 @@ package com.polycore.mixin;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.polycore.locate.AsyncLocate;
+import com.polycore.util.Conflicts;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
@@ -41,7 +42,7 @@ abstract class LocateCommandMixin {
     @Inject(method = "locateStructure", at = @At("HEAD"), cancellable = true)
     private static void polycore$locateStructure(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> name,
             CallbackInfoReturnable<Integer> cir) {
-        if (!AsyncLocate.active()) return;
+        if (!AsyncLocate.active(Conflicts.Feature.LOCATE_COMMAND)) return;
         ServerLevel level = source.getLevel();
         Optional<? extends HolderSet.ListBacked<Structure>> holders = getHolders(name, level.registryAccess().lookupOrThrow(Registries.STRUCTURE));
         if (holders.isEmpty()) return; // vanilla throws its "invalid structure" error
@@ -59,7 +60,7 @@ abstract class LocateCommandMixin {
     @Inject(method = "locateBiome", at = @At("HEAD"), cancellable = true)
     private static void polycore$locateBiome(CommandSourceStack source, ResourceOrTagArgument.Result<Biome> name,
             CallbackInfoReturnable<Integer> cir) {
-        if (!AsyncLocate.active()) return;
+        if (!AsyncLocate.active(Conflicts.Feature.LOCATE_COMMAND)) return;
         ServerLevel level = source.getLevel();
         BlockPos from = BlockPos.containing(source.getPosition());
         AsyncLocate.run(level.getServer(),
