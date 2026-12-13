@@ -5,7 +5,7 @@
 - **Modpacks welcome.** The license now lets modpacks and server packs include Polycore without asking, as long
   as the pack credits Polycore and links to https://github.com/Aprilox/Polycore. Any other sharing (a re-upload,
   a modified version) still requires notifying the author.
-- **Block entities in the lag analysis.** The detailed analysis listed the 10 costliest sources, entities and block
+- **Fixed: block entities hidden in the lag analysis.** The detailed analysis listed the 10 costliest sources, entities and block
   entities mixed: on a server with many entities (mobs, items, Create contraptions) they filled the list and no
   block entity ever showed. It now keeps the 10 costliest entities and the 10 costliest block entities, and the
   menu shows them in two lists ("Costliest entities", "Costliest block entities"), each with its position and a

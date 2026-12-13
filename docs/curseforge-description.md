@@ -10,6 +10,7 @@ Minecraft leaves most of your CPU cores idle. **Polycore** spreads the work acro
 - **Parallel surface and carvers**: vanilla runs these stages one chunk at a time; Polycore runs them in parallel (the same stages Paper and Moonrise treat as parallel-safe).
 - **Fast aquifers**: underground water and lava are decided for every air block; Polycore reuses the work shared by neighbouring blocks (noise stage about 10% faster).
 - **Parallel pre-generation**: `/polycore pregen start <radius>` keeps every core busy, skips existing chunks, and slows down by itself when the server lags.
+- **Background structure search**: `/locate`, the explorer maps of chests and cartographers, eyes of ender and dolphins look for their structure on a background thread, so the server keeps ticking instead of freezing (a far `/locate biome` froze a 104-mod pack for 5.8 s). Same search as vanilla, same place found; a path another mod changes (Async Locator...) stays that mod's.
 
 Measured on a 20-thread CPU, dedicated NeoForge 26.3 server: **100 → 150 chunks/s (+50%)** in the built-in A/B benchmark, with Polycore's own cost under 1% of the server tick. Your gain depends on your CPU: the benchmark measures it on your own machine. On a single-core machine parallel generation gains nothing, so it stays off there by itself.
 

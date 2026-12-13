@@ -108,6 +108,7 @@ Captured in a real game at 1920×1080 (NeoForge 1.21.1, dedicated server, right 
 
 **Lag analyzer**: where every tick goes, detailed analysis and the log of lag spikes.
 ![Lag analyzer](branding/screenshots/menu-lag-analyzer.png)
+![Lag analyzer: costliest entities and block entities](branding/screenshots/menu-lag-analyzer-lists.png)
 
 **Worldgen profiler**: time spent in each chunk generation stage.
 ![Worldgen profiler](branding/screenshots/menu-profiler.png)

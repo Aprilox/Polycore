@@ -1027,7 +1027,12 @@ public final class PolyScreen extends Screen {
             String st = o.getStringOr("status", "");
             pill(st, contentX + PAD + font.width(o.getStringOr("name", "")) + 6, y + 4, statusColor(st));
             if (o.getStringOr("kind", "").equals("ACTIVE") && !blocked && !st.equals("OFF")) {
-                text(o.getBooleanOr("hook", false) ? "hook active" : "waiting for new chunks", contentX + PAD + font.width(o.getStringOr("name", ""))
+                String idle = switch (o.getStringOr("id", "")) { // what the hook waits for before it first runs
+                    case "tps_guard" -> "waiting for lag";
+                    case "async_locate" -> "waiting for a search";
+                    default -> "waiting for new chunks";
+                };
+                text(o.getBooleanOr("hook", false) ? "hook active" : idle, contentX + PAD + font.width(o.getStringOr("name", ""))
                         + font.width(st) + 22, y + 6, Theme.DIM);
             }
             int ty = y + 20;
