@@ -38,13 +38,15 @@ Dans le jeu, la liste des mods affiche déjà le logo, l'auteur et la descriptio
 
 ## Captures d'écran (galerie CurseForge et Modrinth)
 
-Les captures du menu sont dans `branding/screenshots/` : 1920×1080, sans métadonnées, une par page du menu
-(`menu-dashboard.png`, `menu-lag-analyzer.png`, `menu-profiler.png`, `menu-tools.png`,
-`menu-tps-guard.png`, `menu-optimizations.png`, `menu-exceptions.png`, `menu-reports.png`, `menu-settings.png`,
-`menu-overview.png`, `menu-preferences.png`, `menu-about.png`) et `hud-enable.png` (HUD en jeu). Chaque nom suit le
-titre de la galerie (« Menu Lag analyzer » → `menu-lag-analyzer.png`, « HUD Enable » → `hud-enable.png`).
+Les captures du menu sont dans `branding/screenshots/` : 1920×1080, sans métadonnées, numérotées dans l'ordre de la
+galerie : `01-hud-enable.png` (HUD en jeu), puis une par page du menu dans l'ordre de la barre latérale
+(`02-menu-overview.png`, `03-menu-preferences.png`, `04-menu-dashboard.png`, `05-menu-lag-analyzer.png`,
+`06-menu-lag-analyzer-lists.png`, `07-menu-tps-guard.png`, `08-menu-optimizations.png`, `09-menu-exceptions.png`,
+`10-menu-profiler.png`, `11-menu-tools.png`, `12-menu-reports.png`, `13-menu-settings.png`, `14-menu-about.png`).
+Après le numéro, chaque nom suit le titre de la galerie (« Menu Lag analyzer » → `05-menu-lag-analyzer.png`,
+« HUD Enable » → `01-hud-enable.png`).
 Elles conviennent telles quelles à la galerie CurseForge (onglet *Images*) et à celle de Modrinth (*Gallery*,
-« featured » : `menu-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
+« featured » : `04-menu-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
 Elles sont prises par un vrai client de jeu (NeoForge 26.3, serveur dédié, joueur opérateur, juste après un
 benchmark A/B) : à refaire quand le menu change. Titres, légendes et ordre de la galerie : `docs/gallery.md`.
 

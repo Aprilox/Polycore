@@ -58,13 +58,13 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ## Screenshots
 
-![Dashboard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-dashboard.png)
-![Lag analyzer](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer.png)
-![Lag analyzer: costliest entities and block entities](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer-lists.png)
-![Worldgen profiler](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-profiler.png)
-![Tools: pre-generation, A/B benchmark, parity fingerprint](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tools.png)
-![TPS Guard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tps-guard.png)
-![HUD overlay](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/hud-enable.png)
+![Dashboard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/04-menu-dashboard.png)
+![Lag analyzer](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/05-menu-lag-analyzer.png)
+![Lag analyzer: costliest entities and block entities](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/06-menu-lag-analyzer-lists.png)
+![Worldgen profiler](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/10-menu-profiler.png)
+![Tools: pre-generation, A/B benchmark, parity fingerprint](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/11-menu-tools.png)
+![TPS Guard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/07-menu-tps-guard.png)
+![HUD overlay](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/01-hud-enable.png)
 
 ## Requirements
 

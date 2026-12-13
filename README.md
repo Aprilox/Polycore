@@ -104,29 +104,29 @@ Feedback appears as toasts (or in the action bar for players without the client 
 Captured in a real game at 1920×1080 (NeoForge 1.21.1, dedicated server, right after an A/B benchmark).
 
 **Dashboard**: live chunk speed, tick time, CPU and memory, last benchmark, thread pool and recent activity.
-![Dashboard](branding/screenshots/menu-dashboard.png)
+![Dashboard](branding/screenshots/04-menu-dashboard.png)
 
 **Lag analyzer**: where every tick goes, detailed analysis and the log of lag spikes.
-![Lag analyzer](branding/screenshots/menu-lag-analyzer.png)
-![Lag analyzer: costliest entities and block entities](branding/screenshots/menu-lag-analyzer-lists.png)
+![Lag analyzer](branding/screenshots/05-menu-lag-analyzer.png)
+![Lag analyzer: costliest entities and block entities](branding/screenshots/06-menu-lag-analyzer-lists.png)
 
 **Worldgen profiler**: time spent in each chunk generation stage.
-![Worldgen profiler](branding/screenshots/menu-profiler.png)
+![Worldgen profiler](branding/screenshots/10-menu-profiler.png)
 
 **Tools**: pre-generation, A/B benchmark and parity fingerprint.
-![Tools](branding/screenshots/menu-tools.png)
+![Tools](branding/screenshots/11-menu-tools.png)
 
 **Optimizations**: every optimization with its live state and an on/off switch.
-![Optimizations](branding/screenshots/menu-optimizations.png)
+![Optimizations](branding/screenshots/08-menu-optimizations.png)
 
 **TPS Guard**: the measures it takes while the server falls behind.
-![TPS Guard](branding/screenshots/menu-tps-guard.png)
+![TPS Guard](branding/screenshots/07-menu-tps-guard.png)
 
 **HUD overlay** (top left): TPS, chunk speed and tick time while you play.
-![HUD overlay](branding/screenshots/hud-enable.png)
+![HUD overlay](branding/screenshots/01-hud-enable.png)
 
-More pages: [this game](branding/screenshots/menu-overview.png), [preferences](branding/screenshots/menu-preferences.png),
-[reports](branding/screenshots/menu-reports.png), [server settings](branding/screenshots/menu-settings.png), [about](branding/screenshots/menu-about.png).
+More pages: [this game](branding/screenshots/02-menu-overview.png), [preferences](branding/screenshots/03-menu-preferences.png),
+[reports](branding/screenshots/12-menu-reports.png), [server settings](branding/screenshots/13-menu-settings.png), [about](branding/screenshots/14-menu-about.png).
 
 ## Commands
 
