@@ -32,6 +32,12 @@ public enum Optimization {
             "Only while the server lags: merges items and XP orbs, slows the AI of mobs far from every player, lowers "
                     + "mob caps and, if allowed, the simulation distance. One measure at a time, from the least visible, "
                     + "and back to normal by itself. Each measure can be switched off on the TPS Guard page."),
+    ASYNC_LOCATE(
+            "async_locate", "Background structure search", Category.TICK, Kind.ACTIVE, Settings.ASYNC_LOCATE,
+            "/locate structure and /locate biome, treasure maps of chests and cartographers, eyes of ender and dolphins "
+                    + "search on a background thread: the server keeps ticking instead of freezing until the search ends. "
+                    + "Same search as vanilla, so the same place is found and the world stays the same. A path another mod "
+                    + "changes stays that mod's."),
     STEP_PROFILER(
             "step_profiler", "Stage profiler", Category.TOOL, Kind.ACTIVE, Settings.PROFILER,
             "Measures each generation stage (structures, biomes, noise, surface, carvers, features, light) to show "
@@ -92,6 +98,7 @@ public enum Optimization {
             case WORLDGEN_POOL -> or(PolyConfig.fewCoresReason(), Conflicts.reason(Conflicts.Feature.WORLDGEN_POOL));
             case PARALLEL_STAGES -> or(PolyConfig.fewCoresReason(), Conflicts.reason(Conflicts.Feature.PARALLEL_STAGES));
             case FAST_AQUIFER -> Conflicts.reason(Conflicts.Feature.FAST_AQUIFER);
+            case ASYNC_LOCATE -> or(com.polycore.locate.AsyncLocate.fewCoresReason(), com.polycore.locate.AsyncLocate.allPathsBlocked());
             default -> null;
         };
     }

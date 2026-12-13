@@ -8,7 +8,8 @@
     "PlayerListSelfTestMixin",
     "ItemEntitySelfTestMixin",
     "ExperienceOrbSelfTestMixin",
-    "MobCategorySelfTestMixin"
+    "MobCategorySelfTestMixin",
+    "DolphinSelfTestMixin"
   ],
   "injectors": {
     "defaultRequire": 0

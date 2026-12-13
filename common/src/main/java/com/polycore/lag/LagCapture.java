@@ -211,8 +211,9 @@ public final class LagCapture {
 
         lastTop.clear();
         ListTag top = new ListTag();
+        int[] taken = new int[2]; // 10 entities and 10 block entities, so entities never hide the costliest blocks
         for (Source s : all) {
-            if (top.size() >= 10) break;
+            if (taken[s.entity ? 0 : 1]++ >= 10) continue;
             lastTop.add(s);
             BlockPos p = s.where();
             CompoundTag e = new CompoundTag();

@@ -96,4 +96,24 @@ public final class PolycoreGameTests {
     public static void conflictsSeeOtherModsOnly(GameTestHelper helper) {
         PolyTests.conflictsSeeOtherModsOnly(helper);
     }
+
+    @GameTest(template = "polycore:empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void locateSearchesOffThread(GameTestHelper helper) {
+        PolyTests.locateSearchesOffThread(helper);
+    }
+
+    @GameTest(template = "polycore:empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void explorationMapsMatchVanilla(GameTestHelper helper) {
+        PolyTests.explorationMapsMatchVanilla(helper);
+    }
+
+    @GameTest(template = "polycore:empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void enderEyeMatchesVanilla(GameTestHelper helper) {
+        PolyTests.enderEyeMatchesVanilla(helper);
+    }
+
+    @GameTest(template = "polycore:empty", batch = "i_locate", timeoutTicks = 6000)
+    public static void dolphinSearchMatchesVanilla(GameTestHelper helper) {
+        PolyTests.dolphinSearchMatchesVanilla(helper);
+    }
 }
