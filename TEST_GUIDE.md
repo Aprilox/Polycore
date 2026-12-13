@@ -1,6 +1,6 @@
-# Guide de test — Polycore 0.6.0
+# Guide de test — Polycore 0.6.1
 
-Polycore 0.6.0 existe pour Minecraft 1.18.2 → 26.3, sur NeoForge, Fabric et Forge : 44 jars, un par loader et par
+Polycore 0.6.1 existe pour Minecraft 1.18.2 → 26.4, sur NeoForge, Fabric et Forge : 47 jars, un par loader et par
 plage de versions. Le tableau jar → versions est dans `deliverable/README.md`, les jars eux-mêmes dans
 `deliverable/` (ou sur CurseForge / Modrinth).
 
@@ -26,6 +26,7 @@ plage de versions. Le tableau jar → versions est dans `deliverable/README.md`,
 | `/polycore lag analyze 30` | Analyse détaillée du lag |
 | `/polycore toggle <id> false` · `/polycore reload` | Coupe une optimisation ; relit `config/polycore.json` |
 | `/polycore exception <conflicts\|forceoff\|guard> <add\|remove\|list> [valeur]` | Exceptions (0.6.0) : mod ignoré par la détection de conflits, optimisation forcée à off, mod ou entité exclu du TPS Guard |
+| `/polycore conflicts` | Ce qu'un autre mod garde (optimisation ou chemin de recherche de structures), quel mod et pourquoi (0.6.1) |
 
 Liste complète : section *Commands* du `README.md`.
 
@@ -36,7 +37,7 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
 - [ ] **Serveur seul** : le serveur démarre et s'arrête (`/stop`) sans erreur ; `/polycore` dans la console affiche le
       résumé ; un joueur **sans** Polycore se connecte, et `/polycore` (opérateur) ouvre le menu en coffre.
 - [ ] **Client + serveur** : la touche K ouvre le menu ; pages *This game* et *Server* (tableau de bord, Optimizations,
-      TPS Guard, Tools, Reports, Settings, Exceptions) lisibles en 1920×1080 **et** dans une petite fenêtre ; un réglage changé dans
+      TPS Guard, Lag analyzer, Tools, Reports, Settings, Exceptions, About) lisibles en 1920×1080 **et** dans une petite fenêtre ; un réglage changé dans
       le menu est gardé après redémarrage.
 - [ ] **HUD** : activé dans les préférences, il affiche TPS, chunks/s et temps de tick en haut à gauche.
 - [ ] **Client Polycore sur un serveur sans Polycore** : connexion normale, les pages serveur expliquent que le serveur
@@ -76,11 +77,30 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       plante plus (plus de `NullPointerException` dans `LagCapture.finish`), le rapport s'affiche, les blocs à
       position connue y sont listés avec leurs coordonnées et le temps des autres reste compté dans la section
       *Block entities*. Avec la 0.5.0, le même essai pouvait faire planter le serveur.
+- [ ] **Analyse de lag à deux listes (0.6.1, rapport CurseForge du 2026-12-12)** : serveur Forge 1.20.1 (la version
+      du joueur), puis une version de chaque loader ; poser une vingtaine d'entonnoirs chargés **et** beaucoup de mobs
+      (ex. 300 cochons), lancer l'analyse détaillée (menu *Lag analyzer* › Compute, ou `/polycore lag analyze 30`) →
+      la page montre deux listes, « Costliest entities » et « Costliest block entities » : les entonnoirs sont dans
+      la seconde même quand les cochons coûtent bien plus ; chaque ligne a sa position et un bouton de téléportation
+      (opérateur) ; le rapport de `polycore-reports/` a les deux sections.
+- [ ] **Recherche de structures sans gel (0.6.1)** : dans un monde normal (idéalement un pack moddé avec des structures
+      moddées), `/locate structure minecraft:village_plains`, puis `/locate biome` d'un biome lointain ou absent, une
+      carte achetée à un cartographe, un œil de l'Ender lancé, un dauphin nourri → le serveur ne gèle pas pendant la
+      recherche (les autres joueurs bougent, le TPS ne tombe pas), et le résultat est le même qu'avec
+      `asyncLocate.enabled` coupé (menu, page Tick) : même coordonnées, même carte une fois remplie.
+- [ ] **Compatibilité de la recherche (0.6.1)** : avec **Async Locator** (ou Async Locator Refined) installé, la console
+      écrit que les chemins qu'il change lui sont laissés ; `/polycore conflicts` liste chaque chemin, le mod qui le
+      garde et la commande pour forcer ; les chemins qu'il ne touche pas restent à Polycore ; aucun double résultat,
+      aucun crash. Même essai avec un mod qui change `/locate` ou le placement des structures.
+- [ ] **Licence (0.6.1)** : page *About* du menu → la licence Polycore (modpacks et server packs autorisés avec crédit
+      et lien vers le GitHub), et non plus « MIT ».
+- [ ] **Minecraft 26.4 (0.6.1)** : serveur et client NeoForge, Fabric et Forge 26.4 avec le jar `-26.4-` : démarrage,
+      menu K, `/polycore hash`. En solo sans triches, `/polycore` marche tant que le monde n'est pas ouvert au LAN.
 - [ ] **Jars élargis le 2026-11-10** (versions ajoutées par un contournement de loader, à essayer en priorité) :
       Forge 1.19 (MixinExtras fusionné, jar 1.19–1.19.2), Forge 1.20.3 (jar 1.20.2–1.20.4), Forge 1.21 (jar 1.21–1.21.1),
       Forge 1.21.6 et 1.21.7 (HUD dans la couche du chat, jar 1.21.6–1.21.8), Forge 1.21.9 (`/stop` s'arrête bien, jar
       1.21.9–1.21.10), NeoForge 1.21.6 (réseau du menu, jar 1.21.6–1.21.8), NeoForge 1.20.2 et 1.20.3 (nouveau jar
-      `polycore-neoforge-1.20.2-1.20.3-0.6.0.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
+      `polycore-neoforge-1.20.2-1.20.3-0.6.1.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
 - [ ] **Mauvaise version** : un jar posé sur une version hors de sa plage est refusé proprement par le loader
       (message clair, pas de crash au milieu du jeu).
 - [ ] **Fabric sans Fabric API** : le loader refuse de démarrer et nomme la dépendance manquante.
@@ -93,6 +113,10 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
 Sur **Forge 1.18.2**, un client *vanilla* lancé directement sur l'adresse du serveur (`--server`, connexion pendant le
 chargement des modèles) peut planter : c'est un bug du client vanilla 1.18.2, reproduit sans Polycore. Se connecter
 depuis le menu Multijoueur l'évite.
+
+Sur **NeoForge 26.4** (build 26.4.0.25-beta), un client vanilla est parfois refusé à la connexion ; une nouvelle
+tentative passe. C'est un bug de la build bêta de NeoForge, sans lien avec Polycore (vu aussi sans échange réseau du
+mod).
 
 ## Tests automatiques (développeurs)
 
