@@ -11,8 +11,8 @@ Chunk generation is optimized first. Other parts of the game follow, as long as 
 
 | | |
 |---|---|
-| **Minecraft** | 26.3 on this branch; other versions: see [Versions and branches](#versions-and-branches) |
-| **Loader** | NeoForge (built with 26.3.0.101), Fabric Loader 0.16.0+ with Fabric API, or Forge (built with 66.1.5) |
+| **Minecraft** | 26.4 on this branch; other versions: see [Versions and branches](#versions-and-branches) |
+| **Loader** | NeoForge (built with 26.4.0.25-beta), Fabric Loader 0.16.0+ with Fabric API, or Forge (built with 67.0.4) |
 | **Java** | 25 |
 | **Side** | Server side is enough for every optimization; on the client it adds the menu and HUD (see below). |
 | **Status** | Alpha, in active development |
@@ -213,8 +213,8 @@ CurseForge and Modrinth). To build them yourself you need a JDK 25.
 gradlew.bat build        Windows
 ```
 
-The mods are written to `neoforge/build/libs/polycore-neoforge-26.3-<version>.jar`, `fabric/build/libs/polycore-fabric-26.3-<version>.jar` and `forge/build/libs/polycore-forge-26.3-<version>.jar`, named after the range of Minecraft versions they
-support (Fabric needs Fabric API). Put the one for your loader in the `mods` folder of a 26.3 server (and client,
+The mods are written to `neoforge/build/libs/polycore-neoforge-26.4-<version>.jar`, `fabric/build/libs/polycore-fabric-26.4-<version>.jar` and `forge/build/libs/polycore-forge-26.4-<version>.jar`, named after the range of Minecraft versions they
+support (Fabric needs Fabric API). Put the one for your loader in the `mods` folder of a 26.4 server (and client,
 for the menu). If the build complains about `JAVA_HOME`, point it to a JDK 25 or clear it.
 
 Development runs: `:neoforge:runClient`, `:neoforge:runServer`, `:fabric:runClient`, `:fabric:runServer`,
@@ -262,7 +262,8 @@ Minecraft range and the loader differ.
 
 | Minecraft range | NeoForge | Fabric | Forge | Java | Branch | Download |
 |---|---|---|---|---|---|---|
-| 26.3 | **available** | **available** | **available** | 25 | `main` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
+| 26.4 | **in progress** | **in progress** | **in progress** | 25 | `main` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
+| 26.3 | **available** | **available** | **available** | 25 | `mc/26.3` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.2 | **available** | **available** | **available** | 25 | `mc/26.2` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.1 – 26.1.2 | **available** | **available** | **available** | 25 | `mc/26.1.2` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 1.21.11 | **available** | **available** | **available** | 21 | `mc/1.21.11` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
@@ -280,7 +281,7 @@ Minecraft range and the loader differ.
 
 A version in brackets is what the published jar covers; the other versions of that row are not supported by that loader (reasons below). Forge has no 1.20.5 or 1.21.2
 release, so neither is targeted. NeoForge starts at 1.20.2; NeoForge 1.20.2 – 1.20.3 use an older mod format and network API than NeoForge 1.20.4, so they get a NeoForge jar of their own. 1.20.5 – 1.20.6 predate the 1.21 world generation pipeline Polycore hooks, so
-they need their own jar. Minecraft 26.3 rebuilt terrain generation into a single step, so the 26.3 jar does not load on 26.1 – 26.2, which get their own jar. 26.1 – 26.1.2 lack the screen API of the 26.2 client, so the 26.2 jar starts their servers but not their clients: they get a jar of their own too. Minecraft 1.21.11 moved and renamed classes Polycore uses (animals, command permissions), so the 1.21.11 jar does not load on 1.21.5 – 1.21.10, which get their own jar. The 1.21.9 – 1.21.10 jar does not load on 1.21.8 and older (terrain generation code Polycore hooks changed in 1.21.9). 1.21.5 predates the GUI rendering changes of 1.21.6, so it gets its own jar. The 1.19.4 jar does not load on 1.19.3 (a block position helper Polycore uses appeared in 1.19.4), so 1.19.3 gets its own jar. Forge 1.19.3 runs on Java 17 only. Minecraft 1.19.3 reorganised the game registries, so 1.19 – 1.19.2 get their own jar. 1.18 and 1.18.1 are not supported (Forge before 40 cannot load the library Polycore nests in its jar, and Fabric API for 1.18 – 1.18.1 uses an older mod id): Polycore starts at 1.18.2. An empty cell means that
+they need their own jar. Minecraft 26.4 changed the `/locate` command and the command permission checks, so 26.4 and 26.3 get a jar each. Minecraft 26.3 rebuilt terrain generation into a single step, so the 26.3 jar does not load on 26.1 – 26.2, which get their own jar. 26.1 – 26.1.2 lack the screen API of the 26.2 client, so the 26.2 jar starts their servers but not their clients: they get a jar of their own too. Minecraft 1.21.11 moved and renamed classes Polycore uses (animals, command permissions), so the 1.21.11 jar does not load on 1.21.5 – 1.21.10, which get their own jar. The 1.21.9 – 1.21.10 jar does not load on 1.21.8 and older (terrain generation code Polycore hooks changed in 1.21.9). 1.21.5 predates the GUI rendering changes of 1.21.6, so it gets its own jar. The 1.19.4 jar does not load on 1.19.3 (a block position helper Polycore uses appeared in 1.19.4), so 1.19.3 gets its own jar. Forge 1.19.3 runs on Java 17 only. Minecraft 1.19.3 reorganised the game registries, so 1.19 – 1.19.2 get their own jar. 1.18 and 1.18.1 are not supported (Forge before 40 cannot load the library Polycore nests in its jar, and Fabric API for 1.18 – 1.18.1 uses an older mod id): Polycore starts at 1.18.2. An empty cell means that
 loader does not exist, or is not targeted, for those Minecraft versions.
 
 ## AI assistance

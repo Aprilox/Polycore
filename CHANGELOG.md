@@ -2,6 +2,10 @@
 
 ## 0.6.1
 
+- **Minecraft 26.4** (Java 25): NeoForge (26.4.0.25-beta or later), Fabric (requires Fabric API) and Forge
+  (67.0.4 or later). Minecraft 26.3 keeps its own jar. On 26.4, command permissions only see the permission level, not
+  the player: in singleplayer without cheats, the host can use `/polycore` while the world is not open to LAN (the
+  menu, key K, works as before).
 - **Modpacks welcome.** The license now lets modpacks and server packs include Polycore without asking, as long
   as the pack credits Polycore and links to https://github.com/Aprilox/Polycore. Any other sharing (a re-upload,
   a modified version) still requires notifying the author.
