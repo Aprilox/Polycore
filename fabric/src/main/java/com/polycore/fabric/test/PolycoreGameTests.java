@@ -76,4 +76,9 @@ public final class PolycoreGameTests {
     public void conflictsSeeOtherModsOnly(GameTestHelper helper) {
         PolyTests.conflictsSeeOtherModsOnly(helper);
     }
+
+    @GameTest(structure = "polycore:empty", environment = "polycore:i_locate", maxTicks = 6000)
+    public void locateSearchesOffThread(GameTestHelper helper) {
+        PolyTests.locateSearchesOffThread(helper);
+    }
 }

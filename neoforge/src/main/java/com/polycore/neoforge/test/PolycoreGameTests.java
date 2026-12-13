@@ -41,7 +41,8 @@ public final class PolycoreGameTests {
             new Test("guardneverslowsprotectedmobs", "e_guard", 100, PolyTests::guardNeverSlowsProtectedMobs),
             new Test("guardexclusionsleavelistedalone", "h_guard_exclusions", 400, PolyTests::guardExclusionsLeaveListedAlone),
             new Test("fastaquifersmatchvanilla", "f_aquifer", 400000, PolyTests::fastAquifersMatchVanilla),
-            new Test("conflictsseeothermodsonly", "g_conflicts", 100, PolyTests::conflictsSeeOtherModsOnly));
+            new Test("conflictsseeothermodsonly", "g_conflicts", 100, PolyTests::conflictsSeeOtherModsOnly),
+            new Test("locatesearchesoffthread", "i_locate", 6000, PolyTests::locateSearchesOffThread));
 
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
             DeferredRegister.create(Registries.TEST_FUNCTION, Polycore.MODID);

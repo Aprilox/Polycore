@@ -17,7 +17,8 @@
     "ItemEntityMixin",
     "ExperienceOrbMixin",
     "MobCategoryMixin",
-    "NoiseBasedAquiferMixin"
+    "NoiseBasedAquiferMixin",
+    "LocateCommandMixin"
   ],
   "client": [],
   "injectors": {

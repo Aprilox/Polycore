@@ -53,6 +53,12 @@ public final class Conflicts {
                 new Spot("net/minecraft/server/level/ChunkGenerationTask", "*")),
         FAST_AQUIFER("Fast aquifers", true, // cancels the original computation
                 new Spot("net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer", "computeSubstance")),
+        // Cancels the command and runs the search on another thread: another mod's change there would be skipped or run off-thread.
+        LOCATE_COMMAND("Background structure search", true,
+                new Spot("net/minecraft/server/commands/LocateCommand", "locateStructure", "locateBiome"),
+                new Spot("net/minecraft/world/level/chunk/ChunkGenerator", "findNearestMapStructure", "getNearestGeneratedStructure"),
+                new Spot("net/minecraft/server/level/ServerLevel", "findNearestMapStructure", "findClosestBiome3d"),
+                new Spot("net/minecraft/world/level/biome/BiomeSource", "findClosestBiome3d")),
         ITEM_MERGE("Item merging", false,
                 new Spot("net/minecraft/world/entity/item/ItemEntity", "mergeWithNeighbours", "tryToMerge", "isMergable", "areMergable", "merge")),
         XP_MERGE("XP orb merging", false,

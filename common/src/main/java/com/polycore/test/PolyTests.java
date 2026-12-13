@@ -338,6 +338,54 @@ public final class PolyTests {
         });
     }
 
+    // ------------------------------------------------------------------ background structure search
+
+    /**
+     * /locate searches run off the server thread, give vanilla's result (structure and biome) and hand it back on the
+     * server thread; the command goes through the hook. Rule 2: a single background thread.
+     */
+    public static void locateSearchesOffThread(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        net.minecraft.core.BlockPos from = helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
+        var structures = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getOrThrow(net.minecraft.tags.StructureTags.VILLAGE);
+        Thread serverThread = Thread.currentThread();
+        // Vanilla, on the server thread, first.
+        var vanilla = level.getChunkSource().getGenerator().findNearestMapStructure(level, structures, from, 100, false);
+        var vanillaBiome = level.findClosestBiome3d(b -> true, from, 6400, 32, 64);
+        java.util.concurrent.atomic.AtomicReference<String> structure = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> biome = new java.util.concurrent.atomic.AtomicReference<>();
+        helper.assertTrue(com.polycore.locate.AsyncLocate.active(), "Background search must be on: " + Optimization.ASYNC_LOCATE.blockReason());
+        java.util.concurrent.atomic.AtomicReference<Thread> searchedOn = new java.util.concurrent.atomic.AtomicReference<>();
+        com.polycore.locate.AsyncLocate.run(server, () -> {
+            searchedOn.set(Thread.currentThread());
+            return level.getChunkSource().getGenerator().findNearestMapStructure(level, structures, from, 100, false);
+        }, (found, took) -> structure.set(Thread.currentThread() != serverThread ? "callback off the server thread"
+                : java.util.Objects.equals(pos(found), pos(vanilla)) ? "ok" : "found " + pos(found) + ", vanilla " + pos(vanilla)));
+        com.polycore.locate.AsyncLocate.run(server, () -> level.findClosestBiome3d(b -> true, from, 6400, 32, 64),
+                (found, took) -> biome.set(java.util.Objects.equals(pos(found), pos(vanillaBiome)) ? "ok"
+                        : "found " + pos(found) + ", vanilla " + pos(vanillaBiome)));
+        try {
+            int r = server.getCommands().getDispatcher().execute("locate structure #minecraft:village",
+                    server.createCommandSourceStack().withSuppressedOutput().withPosition(net.minecraft.world.phys.Vec3.atCenterOf(from)));
+            helper.assertTrue(r == 0, "The command must hand the search to the background (0), got " + r);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        Polycore.LOGGER.info("[Polycore] Background search test: vanilla village {}, biome {}", pos(vanilla), pos(vanillaBiome));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(structure.get() != null && biome.get() != null, "still searching");
+            helper.assertTrue(searchedOn.get() != serverThread, "The search ran on the server thread");
+            helper.assertTrue("ok".equals(structure.get()), "Structure: " + structure.get());
+            helper.assertTrue("ok".equals(biome.get()), "Biome: " + biome.get());
+        });
+    }
+
+    private static Object pos(com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, ?> p) {
+        return p == null ? null : p.getFirst();
+    }
+
     // ------------------------------------------------------------------ fast aquifers
 
     /** Overworld terrain with and without the fast aquifers must be identical, blocks and scheduled fluids. */
