@@ -60,6 +60,7 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ![Dashboard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-dashboard.png)
 ![Lag analyzer](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer.png)
+![Lag analyzer: costliest entities and block entities](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer-lists.png)
 ![Worldgen profiler](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-profiler.png)
 ![Tools: pre-generation, A/B benchmark, parity fingerprint](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tools.png)
 ![TPS Guard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tps-guard.png)
@@ -67,10 +68,11 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ## Requirements
 
-Polycore runs on Minecraft **1.18.2 to 26.3**, with NeoForge, Fabric or Forge. Each file is for one loader and one range of Minecraft versions, both written in its name (`polycore-<loader>-<minecraft versions>-<version>.jar`): pick the one that matches your game.
+Polycore runs on Minecraft **1.18.2 to 26.4**, with NeoForge, Fabric or Forge. Each file is for one loader and one range of Minecraft versions, both written in its name (`polycore-<loader>-<minecraft versions>-<version>.jar`): pick the one that matches your game.
 
 | Minecraft | NeoForge | Fabric | Forge | Java |
 |---|---|---|---|---|
+| 26.4 | yes | yes | yes | 25 |
 | 26.3 | yes | yes | yes | 25 |
 | 26.2 | yes | yes | yes | 25 |
 | 26.1 – 26.1.2 | yes | yes | yes | 25 |
