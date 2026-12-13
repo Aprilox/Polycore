@@ -96,6 +96,6 @@ Polycore runs on Minecraft **1.18.2 to 26.3**, with NeoForge, Fabric or Forge. E
 
 Bug reports and benchmark results are welcome in the comments or on [GitHub](https://github.com/Aprilox/Polycore). Please include your CPU, your mod list and, for performance, the report from `polycore-reports/`.
 
-You're welcome to use Polycore in modpacks: just let the author know (a comment is enough).
+You're welcome to use Polycore in modpacks and server packs, no need to ask: just credit Polycore and link to https://github.com/Aprilox/Polycore in the pack's description or credits.
 
-*Made by Aprilox · All rights reserved: free to use; sharing it, modified or not, requires notifying the author ([license](https://github.com/Aprilox/Polycore/blob/main/LICENSE)).*
+*Made by Aprilox · All rights reserved: free to use; modpacks allowed with credit and a link to the GitHub; any other sharing requires notifying the author ([license](https://github.com/Aprilox/Polycore/blob/main/LICENSE)).*

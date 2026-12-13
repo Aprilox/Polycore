@@ -291,9 +291,10 @@ performance, the report from `polycore-reports/`.
 
 Copyright (c) 2026 Aprilox. All rights reserved.
 
-You are free to use Polycore, on any computer or server. Sharing it, modified or not, as source or compiled
-(including in modpacks), requires notifying the author first and crediting the original project. See
-[LICENSE](LICENSE) for the full terms.
+You are free to use Polycore, on any computer or server. **Modpacks and server packs may include it without
+asking**, as long as the pack credits Polycore and links to https://github.com/Aprilox/Polycore. Any other
+sharing (a re-upload, a modified version) requires notifying the author first. See [LICENSE](LICENSE) for the
+full terms.
 
 ## Credits
 
