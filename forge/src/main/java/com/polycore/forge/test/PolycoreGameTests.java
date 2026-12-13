@@ -43,7 +43,7 @@ public final class PolycoreGameTests {
         PolyTests.hudStateIsSmall(helper);
     }
 
-    @GameTest(template = "empty", batch = "c_pregen", timeoutTicks = 20000) // the 1.20.1 test server ticks as fast as it can
+    @GameTest(template = "empty", batch = "c_pregen", timeoutTicks = 2000000) // the 1.20.1 test server ticks as fast as it can
     public static void pregenGeneratesAndUsesParallelStages(GameTestHelper helper) {
         PolyTests.pregenGeneratesAndUsesParallelStages(helper);
     }

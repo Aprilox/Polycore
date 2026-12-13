@@ -15,7 +15,7 @@ Measured on a 20-thread CPU, dedicated NeoForge 26.3 server: **100 → 150 chunk
 
 ## Find what lags your server
 
-The **lag analyzer** shows where every tick goes: entities, block entities, chunk loading and saving, mob spawning, redstone, network, other mods. A detailed analysis times every entity and block entity for 30 s and lists the costliest ones **with their coordinates** (operators can teleport to them in one click), plus the cost per type, per mod and per chunk. It also starts by itself when the server lags, and keeps a log of lag spikes.
+The **lag analyzer** shows where every tick goes: entities, block entities, chunk loading and saving, mob spawning, redstone, network, other mods. A detailed analysis times every entity and block entity for 30 s and lists the costliest entities and the costliest block entities (machines, hoppers, furnaces...), in two lists, **with their coordinates** (operators can teleport to them in one click), plus the cost per type, per mod and per chunk. It also starts by itself when the server lags, and keeps a log of lag spikes.
 
 On a real 110+ mod Create server, it found that two decorative mobs from an animal mod were eating a third of every tick. Removing them took ticks from 47 ms down to 38 ms.
 
@@ -57,12 +57,12 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ## Screenshots
 
-![Dashboard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-server-dashboard.png)
-![Lag analyzer](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-server-lag.png)
-![Worldgen profiler](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-server-profiler.png)
-![Tools: pre-generation, A/B benchmark, parity fingerprint](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-server-tools.png)
-![TPS Guard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-server-guard.png)
-![HUD overlay](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/hud-in-game.png)
+![Dashboard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-dashboard.png)
+![Lag analyzer](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer.png)
+![Worldgen profiler](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-profiler.png)
+![Tools: pre-generation, A/B benchmark, parity fingerprint](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tools.png)
+![TPS Guard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tps-guard.png)
+![HUD overlay](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/hud-enable.png)
 
 ## Requirements
 
@@ -96,6 +96,6 @@ Polycore runs on Minecraft **1.18.2 to 26.3**, with NeoForge, Fabric or Forge. E
 
 Bug reports and benchmark results are welcome in the comments or on [GitHub](https://github.com/Aprilox/Polycore). Please include your CPU, your mod list and, for performance, the report from `polycore-reports/`.
 
-You're welcome to use Polycore in modpacks: just let the author know (a comment is enough).
+You're welcome to use Polycore in modpacks and server packs, no need to ask: just credit Polycore and link to https://github.com/Aprilox/Polycore in the pack's description or credits.
 
-*Made by Aprilox · All rights reserved: free to use; sharing it, modified or not, requires notifying the author ([license](https://github.com/Aprilox/Polycore/blob/main/LICENSE)).*
+*Made by Aprilox · All rights reserved: free to use; modpacks allowed with credit and a link to the GitHub; any other sharing requires notifying the author ([license](https://github.com/Aprilox/Polycore/blob/main/LICENSE)).*

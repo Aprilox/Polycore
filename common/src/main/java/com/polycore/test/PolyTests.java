@@ -203,7 +203,9 @@ public final class PolyTests {
         level.getAllEntities().forEach(e -> { if (!(e instanceof ServerPlayer)) others.add(e); });
         others.forEach(net.minecraft.world.entity.Entity::discard);
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.HOPPER);
-        net.minecraft.world.entity.Entity pig = helper.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
+        // 11 pigs, each costlier than the hopper: they used to fill the 10 costliest sources and hide every block entity
+        java.util.List<net.minecraft.world.entity.Entity> pigs = new java.util.ArrayList<>();
+        for (int i = 0; i < 11; i++) pigs.add(helper.spawn(EntityType.PIG, new BlockPos(2, 1, 2)));
         suggestionPicksTheRightException(helper);
         LagCapture.reset(); // a slow world generation tick may have started a 30 s automatic analysis
         boolean started = LagCapture.start(1, null, false);
@@ -217,7 +219,7 @@ public final class PolyTests {
         }, 1_000_000L);
         helper.succeedWhen(() -> {
             // 5 ms per tick on the pig (the test server runs ticks back to back): the analysis suggests excluding it from the Guard
-            if (LagCapture.running()) LagCapture.entity(pig, 5_000_000L);
+            if (LagCapture.running()) for (net.minecraft.world.entity.Entity pig : pigs) LagCapture.entity(pig, 5_000_000L);
             // The test's own analysis: an automatic one may start right after it and replace last() 30 s later.
             CompoundTag last = LagCapture.last();
             helper.assertTrue(last != null && last.contains("auto") && !last.getBoolean("auto"), "Analysis still running");
@@ -225,6 +227,7 @@ public final class PolyTests {
             String types = last.getList("types", 10).toString();
             helper.assertTrue(types.contains("minecraft:pig"), "Entity hook missing, types: " + types);
             helper.assertTrue(types.contains("minecraft:hopper"), "Block entity hook missing, types: " + types);
+            helper.assertTrue(last.getList("top", 10).toString().contains("minecraft:hopper"), "Entities hid the hopper, top: " + last.get("top"));
             helper.assertTrue(sectionMs(last, "Entities") > 0, "Entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Block entities") > 0, "Block entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Chunk loading & saving") > 0, "Chunk tick time not measured (ServerLevelMixin)");

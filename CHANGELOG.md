@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1
+
+- **Modpacks welcome.** The license now lets modpacks and server packs include Polycore without asking, as long
+  as the pack credits Polycore and links to https://github.com/Aprilox/Polycore. Any other sharing (a re-upload,
+  a modified version) still requires notifying the author.
+- **Fixed: block entities hidden in the lag analysis.** The detailed analysis listed the 10 costliest sources, entities and block
+  entities mixed: on a server with many entities (mobs, items, Create contraptions) they filled the list and no
+  block entity ever showed. It now keeps the 10 costliest entities and the 10 costliest block entities, and the
+  menu shows them in two lists ("Costliest entities", "Costliest block entities"), each with its position and a
+  teleport button for operators. The report lists both.
+- **Fixed:** the About page of the menu said "License: MIT". Polycore is under its own license (all rights
+  reserved, free to use; see `LICENSE`), and the page now says so.
+
 ## 0.6.0
 
 - **Exceptions in the config.** Three lists of `config/polycore.json` decide what Polycore leaves alone:
