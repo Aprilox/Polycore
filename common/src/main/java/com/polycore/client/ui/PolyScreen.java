@@ -85,6 +85,11 @@ public final class PolyScreen extends Screen {
         return NAV.stream().map(Nav::id).toList();
     }
 
+    /** The sidebar label of a page id. */
+    public static String pageLabel(String id) {
+        return NAV.stream().filter(n -> n.id.equals(id)).map(Nav::label).findFirst().orElse(id);
+    }
+
     private static boolean isKnownPage(String id) {
         for (Nav n : NAV) if (n.id.equals(id)) return true;
         return false;
@@ -922,7 +927,9 @@ public final class PolyScreen extends Screen {
         // Costliest sources, with a teleport button for operators
         ListTag top = a.getList("top", Tag.TAG_COMPOUND);
         int rowH = 17;
-        int h = 48 + Math.max(1, top.size()) * rowH;
+        int blocks = 0;
+        for (int i = 0; i < top.size(); i++) if (!top.getCompound(i).getBoolean("entity")) blocks++;
+        int h = 34 + 2 * 14 + 4 + (Math.max(1, top.size() - blocks) + Math.max(1, blocks)) * rowH;
         card(contentX, y, contentW, h);
         text("Last analysis - " + a.getString("date") + (a.getBoolean("auto") ? " (automatic)" : ""), contentX + PAD, y + 6, Theme.TEXT);
         if (a.contains("file")) {
@@ -939,31 +946,42 @@ public final class PolyScreen extends Screen {
         int c1 = contentX + PAD;
         int cMs = contentX + contentW - PAD - goW - 8;
         int cWhere = Math.max(c1 + 90, cMs - 50 - 150);
-        text("Costliest sources", c1, y + 34, Theme.DIM);
-        text("Where", cWhere, y + 34, Theme.DIM);
-        textRight("ms/tick", cMs, y + 34, Theme.DIM);
-        if (top.isEmpty()) text("Nothing was measured.", c1, y + 48, Theme.DIM);
-        for (int i = 0; i < top.size(); i++) {
-            CompoundTag e = top.getCompound(i);
-            int ry = y + 48 + i * rowH;
-            String name = (i + 1) + ". " + e.getString("type") + (e.getBoolean("entity") ? "" : " (block)");
-            text(font.plainSubstrByWidth(name, cWhere - c1 - 6), c1, ry + 4, Theme.TEXT);
-            text(font.plainSubstrByWidth(shortDim(e.getString("dim")) + " " + e.getInt("x") + " " + e.getInt("y") + " " + e.getInt("z"), cMs - 50 - cWhere),
-                    cWhere, ry + 4, Theme.MUTED);
-            double ms = e.getDouble("ms");
-            textRight(String.format("%.2f", ms), cMs, ry + 4, msColor(ms * 5));
-            final String index = Integer.toString(i);
-            final String where = shortDim(e.getString("dim")) + " " + e.getInt("x") + " " + e.getInt("y") + " " + e.getInt("z");
-            final String what = e.getString("type") + (e.getBoolean("entity") ? " (entity)" : " (block entity)");
-            final String cost = String.format("%.2f ms per tick", ms);
-            button(contentX + contentW - PAD - goW, ry, goW, "TP", Widgets.Style.NEUTRAL, edit, "Operator required",
-                    () -> openConfirm(new Confirm("Teleport to this source?", List.of(what, where + " - " + cost,
-                            "Your current position is saved: open Polycore again to come back."),
-                            "Teleport", () -> {
-                                PolycoreClient.sendAction("lag_tp", index, "");
-                                onClose();
-                            },
-                            "Cancel", () -> {})));
+        int ly = y + 34;
+        // Entities first, then block entities; i stays the index in "top", which the server's teleport uses
+        for (boolean entities : new boolean[] {true, false}) {
+            text(entities ? "Costliest entities" : "Costliest block entities", c1, ly, Theme.DIM);
+            text("Where", cWhere, ly, Theme.DIM);
+            textRight("ms/tick", cMs, ly, Theme.DIM);
+            ly += 14;
+            if ((entities ? top.size() - blocks : blocks) == 0) {
+                text(entities ? "No entity was measured." : "No ticking block entity was measured.", c1, ly + 4, Theme.DIM);
+                ly += rowH;
+            }
+            int n = 0;
+            for (int i = 0; i < top.size(); i++) {
+                CompoundTag e = top.getCompound(i);
+                if (e.getBoolean("entity") != entities) continue;
+                String name = (++n) + ". " + e.getString("type");
+                text(font.plainSubstrByWidth(name, cWhere - c1 - 6), c1, ly + 4, Theme.TEXT);
+                text(font.plainSubstrByWidth(shortDim(e.getString("dim")) + " " + e.getInt("x") + " " + e.getInt("y") + " " + e.getInt("z"), cMs - 50 - cWhere),
+                        cWhere, ly + 4, Theme.MUTED);
+                double ms = e.getDouble("ms");
+                textRight(String.format("%.2f", ms), cMs, ly + 4, msColor(ms * 5));
+                final String index = Integer.toString(i);
+                final String where = shortDim(e.getString("dim")) + " " + e.getInt("x") + " " + e.getInt("y") + " " + e.getInt("z");
+                final String what = e.getString("type") + (entities ? " (entity)" : " (block entity)");
+                final String cost = String.format("%.2f ms per tick", ms);
+                button(contentX + contentW - PAD - goW, ly, goW, "TP", Widgets.Style.NEUTRAL, edit, "Operator required",
+                        () -> openConfirm(new Confirm("Teleport to this source?", List.of(what, where + " - " + cost,
+                                "Your current position is saved: open Polycore again to come back."),
+                                "Teleport", () -> {
+                                    PolycoreClient.sendAction("lag_tp", index, "");
+                                    onClose();
+                                },
+                                "Cancel", () -> {})));
+                ly += rowH;
+            }
+            ly += 4;
         }
         y += h + GAP;
 
@@ -1036,7 +1054,12 @@ public final class PolyScreen extends Screen {
             String st = o.getString("status");
             pill(st, contentX + PAD + font.width(o.getString("name")) + 6, y + 4, statusColor(st));
             if (o.getString("kind").equals("ACTIVE") && !blocked && !st.equals("OFF")) {
-                text(o.getBoolean("hook") ? "hook active" : "waiting for new chunks", contentX + PAD + font.width(o.getString("name"))
+                String idle = switch (o.getString("id")) { // what the hook waits for before it first runs
+                    case "tps_guard" -> "waiting for lag";
+                    case "async_locate" -> "waiting for a search";
+                    default -> "waiting for new chunks";
+                };
+                text(o.getBoolean("hook") ? "hook active" : idle, contentX + PAD + font.width(o.getString("name"))
                         + font.width(st) + 22, y + 6, Theme.DIM);
             }
             int ty = y + 20;
@@ -1553,7 +1576,7 @@ public final class PolyScreen extends Screen {
         text("Polycore v" + Services.PLATFORM.modVersion(), contentX + PAD, y + 6, Theme.TEXT);
         int ty = wrapped(body, contentX + PAD, y + 20, contentW - 2 * PAD - 50, Theme.MUTED);
         text("Author: Aprilox", contentX + PAD, ty + 8, Theme.TEXT);
-        text("License: MIT", contentX + PAD, ty + 20, Theme.MUTED);
+        text("License: Polycore License (all rights reserved)", contentX + PAD, ty + 20, Theme.MUTED);
         text("Loader: " + Services.PLATFORM.loaderName() + " - Minecraft " + Services.PLATFORM.minecraftVersion(),
                 contentX + PAD, ty + 32, Theme.MUTED);
         y += h + GAP;

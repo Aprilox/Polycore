@@ -36,6 +36,7 @@ Chunk generation is optimized first. Other parts of the game follow, as long as 
 | **Dedicated worldgen pool** | Terrain noise and biomes are computed on Polycore's own threads instead of Minecraft's shared background pool, which also runs the generation queue and lighting. |
 | **Parallel surface and carvers** | Vanilla runs every generation stage except noise and biomes on a single queue, one chunk at a time. Surface and carvers only touch their own chunk, so Polycore runs them in parallel (the same stages Paper and Moonrise treat as parallel-safe). |
 | **Fast aquifers** | Underground water and lava are decided for every air block. Polycore reuses the work shared by neighbouring blocks: aquifers about 25% faster, noise stage about 10% faster, same world. |
+| **Background structure search** | `/locate`, `/locatebiome`, the explorer maps of loot chests and cartographers, eyes of ender and dolphins look for their structure on one background thread: the server keeps ticking instead of freezing until the search ends (a far biome search froze a 104-mod pack for 5.8 s, a cartographer's first map 1.1 to 1.4 s). Same search as vanilla: same place found, same map, same world. Off with `/polycore set asyncLocate.enabled false`, and below 2 cores. |
 | **Parallel pre-generation** | Pre-generates an area with every core busy (cores × 8 chunks in flight, versus 32 for `/neoforge generate`). The "Keep TPS stable" mode slows down by itself when the server starts to lag. |
 
 Polycore never uses more threads than the machine has logical cores. On a single-core machine, parallel generation
@@ -71,7 +72,7 @@ Each measure and its setting can be switched from the menu (Server > TPS Guard) 
 - **Parity fingerprint**: hashes the generated blocks around you, to prove the terrain is identical to vanilla.
 - **Lag analyzer**: where each tick's time goes (chunks, mob spawning, redstone, entities, block entities, network,
   autosave, other mods), the real TPS and a log of lag spikes. A detailed analysis times every entity and block
-  entity and lists the costliest ones with their coordinates; operators can teleport to them. It can start by
+  entity and lists the costliest entities and the costliest block entities with their coordinates; operators can teleport to them. It can start by
   itself when the server lags, and operators can opt in to lag alerts. When one mod or one entity type takes at
   least half of the measured time (2 ms per tick or more), the analysis suggests the matching
   [exception](#exceptions): `/polycore exception conflicts add <mod>` if that mod also turns a Polycore optimization
@@ -103,28 +104,29 @@ Feedback appears as toasts (or in the action bar for players without the client 
 Captured in a real game at 1920×1080 (NeoForge 1.21.1, dedicated server, right after an A/B benchmark).
 
 **Dashboard**: live chunk speed, tick time, CPU and memory, last benchmark, thread pool and recent activity.
-![Dashboard](branding/screenshots/menu-server-dashboard.png)
+![Dashboard](branding/screenshots/menu-dashboard.png)
 
 **Lag analyzer**: where every tick goes, detailed analysis and the log of lag spikes.
-![Lag analyzer](branding/screenshots/menu-server-lag.png)
+![Lag analyzer](branding/screenshots/menu-lag-analyzer.png)
+![Lag analyzer: costliest entities and block entities](branding/screenshots/menu-lag-analyzer-lists.png)
 
 **Worldgen profiler**: time spent in each chunk generation stage.
-![Worldgen profiler](branding/screenshots/menu-server-profiler.png)
+![Worldgen profiler](branding/screenshots/menu-profiler.png)
 
 **Tools**: pre-generation, A/B benchmark and parity fingerprint.
-![Tools](branding/screenshots/menu-server-tools.png)
+![Tools](branding/screenshots/menu-tools.png)
 
 **Optimizations**: every optimization with its live state and an on/off switch.
-![Optimizations](branding/screenshots/menu-server-optimizations.png)
+![Optimizations](branding/screenshots/menu-optimizations.png)
 
 **TPS Guard**: the measures it takes while the server falls behind.
-![TPS Guard](branding/screenshots/menu-server-guard.png)
+![TPS Guard](branding/screenshots/menu-tps-guard.png)
 
 **HUD overlay** (top left): TPS, chunk speed and tick time while you play.
-![HUD overlay](branding/screenshots/hud-in-game.png)
+![HUD overlay](branding/screenshots/hud-enable.png)
 
-More pages: [this game](branding/screenshots/menu-client-overview.png), [preferences](branding/screenshots/menu-client-settings.png),
-[reports](branding/screenshots/menu-server-reports.png), [server settings](branding/screenshots/menu-server-settings.png), [about](branding/screenshots/menu-about.png).
+More pages: [this game](branding/screenshots/menu-overview.png), [preferences](branding/screenshots/menu-preferences.png),
+[reports](branding/screenshots/menu-reports.png), [server settings](branding/screenshots/menu-settings.png), [about](branding/screenshots/menu-about.png).
 
 ## Commands
 
@@ -132,6 +134,7 @@ More pages: [this game](branding/screenshots/menu-client-overview.png), [prefere
 |---|---|---|
 | `/polycore` | everyone (configurable) | Opens the menu (text summary in the server console) |
 | `/polycore status` · `stats` · `profiler` · `report` · `lag` · `guard` | everyone | Opens the matching page (`lag` and `guard` print a summary in the console) |
+| `/polycore conflicts` | everyone | Which optimizations (and which structure search paths) are left to another mod, and why |
 | `/polycore lag analyze [seconds]` | operators | Detailed lag analysis (5 to 300 s, default 30) |
 | `/polycore lag alerts <true\|false>` | operators | Lag alerts for yourself |
 | `/polycore toggle <id> [true\|false]` | operators | Turns an optimization on or off (saved) |
@@ -182,7 +185,10 @@ they join. Remove that mod and the optimization comes back by itself at the next
 any mod that changes the same code is seen. A change that simply runs alongside Polycore's (for example an extra
 `@Inject` next to the item or XP merging, the worldgen pool or the spawn limit) keeps the optimization on and is only
 noted in the console ("compatible"); a mod that replaces the same code, or any change where Polycore itself replaces
-it (fast aquifers, far mob AI, parallel stages, simulation distance), still turns it off. The tools (analyzer, pre-generation, benchmark) always work. To keep an
+it (fast aquifers, far mob AI, parallel stages, simulation distance, the background structure search), still turns it off.
+The background structure search is checked path by path (`/locate` and `/locatebiome`, chest maps, cartographer maps, eyes of ender,
+dolphins): a mod that changes one of them, Async Locator for example, keeps that path, and Polycore keeps the others.
+`/polycore conflicts` lists, in the chat or the console, which mod took over which optimization or path, and why. The tools (analyzer, pre-generation, benchmark) always work. To keep an
 optimization on next to a mod you know is compatible, or to keep one off, see [Exceptions](#exceptions).
 
 **Tested in modpacks (0.6.0).** Dedicated server and production client, with no mixin error or crash and the same
@@ -290,9 +296,10 @@ performance, the report from `polycore-reports/`.
 
 Copyright (c) 2026 Aprilox. All rights reserved.
 
-You are free to use Polycore, on any computer or server. Sharing it, modified or not, as source or compiled
-(including in modpacks), requires notifying the author first and crediting the original project. See
-[LICENSE](LICENSE) for the full terms.
+You are free to use Polycore, on any computer or server. **Modpacks and server packs may include it without
+asking**, as long as the pack credits Polycore and links to https://github.com/Aprilox/Polycore. Any other
+sharing (a re-upload, a modified version) requires notifying the author first. See [LICENSE](LICENSE) for the
+full terms.
 
 ## Credits
 

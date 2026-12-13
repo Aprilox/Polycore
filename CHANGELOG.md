@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.1
+
+- **Modpacks welcome.** The license now lets modpacks and server packs include Polycore without asking, as long
+  as the pack credits Polycore and links to https://github.com/Aprilox/Polycore. Any other sharing (a re-upload,
+  a modified version) still requires notifying the author.
+- **Fixed: block entities hidden in the lag analysis.** The detailed analysis listed the 10 costliest sources, entities and block
+  entities mixed: on a server with many entities (mobs, items, Create contraptions) they filled the list and no
+  block entity ever showed. It now keeps the 10 costliest entities and the 10 costliest block entities, and the
+  menu shows them in two lists ("Costliest entities", "Costliest block entities"), each with its position and a
+  teleport button for operators. The report lists both.
+- **Added: background structure search.** `/locate`, `/locatebiome`, the explorer maps of loot chests
+  and cartographers, eyes of ender and dolphins now look for their structure on one background thread instead of
+  freezing the server until the search ends (measured in a 104-mod NeoForge pack: a far biome search froze it
+  for 5.8 s, a cartographer's first map 1.1 to 1.4 s). Same search as vanilla: the same structure is found, the
+  map is the same once filled and the world does not change. Setting `asyncLocate.enabled` (menu, Tick; on by
+  default), off below 2 cores. Each path is checked for other mods on its own: a mod that changes one of them
+  (Async Locator, a mod that changes `/locate`, `/locatebiome` or the structure search) keeps it, and Polycore keeps the others.
+- **Added: `/polycore conflicts`.** Lists in the chat or the console which optimization, or which structure search
+  path, is left to another mod, which mod and why, with the command to keep it on anyway.
+- **Fixed:** the About page of the menu said "License: MIT". Polycore is under its own license (all rights
+  reserved, free to use; see `LICENSE`), and the page now says so.
+
 ## 0.6.0
 
 - **Exceptions in the config.** Three lists of `config/polycore.json` decide what Polycore leaves alone:

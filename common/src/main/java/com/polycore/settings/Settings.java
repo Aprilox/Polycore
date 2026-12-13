@@ -17,6 +17,7 @@ public final class Settings {
     public static final String PARALLEL_MIN_CORES = "parallelGeneration.minCores";
     public static final String PARALLEL_STAGES = "parallelStages.enabled";
     public static final String FAST_AQUIFER = "fastAquifer.enabled";
+    public static final String ASYNC_LOCATE = "asyncLocate.enabled";
     public static final String PROFILER = "profiler.enabled";
     public static final String PREGEN_CONCURRENCY = "pregen.concurrency";
     public static final String PREGEN_KEEP_TPS = "pregen.keepTps";
@@ -51,6 +52,9 @@ public final class Settings {
         add(Setting.bool(FAST_AQUIFER, "Generation", "Fast aquifers",
                 "Aquifers (underground water and lava) reuse the work shared by neighbouring blocks. Same world.",
                 () -> PolyConfig.get().fastAquiferEnabled, v -> PolyConfig.get().fastAquiferEnabled = v));
+        add(Setting.bool(ASYNC_LOCATE, "Tick", "Background structure search",
+                "/locate, /locatebiome, treasure maps, eyes of ender and dolphins search in the background instead of freezing the server. Same result.",
+                () -> PolyConfig.get().asyncLocateEnabled, v -> PolyConfig.get().asyncLocateEnabled = v));
         add(Setting.integer(POOL_THREADS, "Generation", "Pool threads",
                 "Threads used by the Polycore pool. Auto = cores - 2. Never more than this machine's logical cores.",
                 0, PolyConfig::cores, "Auto", "",
