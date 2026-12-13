@@ -46,7 +46,7 @@ titre de la galerie (« Menu Lag analyzer » → `menu-lag-analyzer.png`, « HUD
 Elles conviennent telles quelles à la galerie CurseForge (onglet *Images*) et à celle de Modrinth (*Gallery*,
 « featured » : `menu-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
 Elles sont prises par un vrai client de jeu (NeoForge 26.3, serveur dédié, joueur opérateur, juste après un
-benchmark A/B) : à refaire quand le menu change.
+benchmark A/B) : à refaire quand le menu change. Titres, légendes et ordre de la galerie : `docs/gallery.md`.
 
 ## Publication automatique (Gradle)
 

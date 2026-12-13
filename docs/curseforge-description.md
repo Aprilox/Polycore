@@ -60,6 +60,7 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ![Dashboard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-dashboard.png)
 ![Lag analyzer](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer.png)
+![Lag analyzer: costliest entities and block entities](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-lag-analyzer-lists.png)
 ![Worldgen profiler](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-profiler.png)
 ![Tools: pre-generation, A/B benchmark, parity fingerprint](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tools.png)
 ![TPS Guard](https://raw.githubusercontent.com/Aprilox/Polycore/main/branding/screenshots/menu-tps-guard.png)
