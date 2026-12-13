@@ -59,9 +59,9 @@ public final class Conflicts {
                 new Spot("net/minecraft/server/level/ServerLevel", "findClosestBiome3d"),
                 new Spot("net/minecraft/world/level/biome/BiomeSource", "findClosestBiome3d"))),
         TREASURE_MAP("Background search: chest treasure maps", true, search(
-                new Spot("net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction", "run", "claimStructureAt"))),
+                new Spot("net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction", "run"))),
         TRADE_MAP("Background search: cartographer maps", true, search(
-                new Spot("net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction", "run", "claimStructureAt"),
+                new Spot("net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction", "run"),
                 new Spot("net/minecraft/world/item/trading/VillagerTrade", "getOffer"))),
         ENDER_EYE("Background search: eyes of ender", true, search(
                 new Spot("net/minecraft/world/item/EnderEyeItem", "use"))),
