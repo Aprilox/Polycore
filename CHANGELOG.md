@@ -10,6 +10,15 @@
   block entity ever showed. It now keeps the 10 costliest entities and the 10 costliest block entities, and the
   menu shows them in two lists ("Costliest entities", "Costliest block entities"), each with its position and a
   teleport button for operators. The report lists both.
+- **Added: background structure search.** `/locate structure`, `/locate biome`, the explorer maps of loot chests
+  and cartographers, eyes of ender and dolphins now look for their structure on one background thread instead of
+  freezing the server until the search ends (measured in a 104-mod NeoForge pack: a far `/locate biome` froze it
+  for 5.8 s, a cartographer's first map 1.1 to 1.4 s). Same search as vanilla: the same structure is found, the
+  map is the same once filled and the world does not change. Setting `asyncLocate.enabled` (menu, Tick; on by
+  default), off below 2 cores. Each path is checked for other mods on its own: a mod that changes one of them
+  (Async Locator, a mod that changes `/locate` or the structure search) keeps it, and Polycore keeps the others.
+- **Added: `/polycore conflicts`.** Lists in the chat or the console which optimization, or which structure search
+  path, is left to another mod, which mod and why, with the command to keep it on anyway.
 - **Fixed:** the About page of the menu said "License: MIT". Polycore is under its own license (all rights
   reserved, free to use; see `LICENSE`), and the page now says so.
 
