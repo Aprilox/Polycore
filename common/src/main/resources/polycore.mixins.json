@@ -17,7 +17,15 @@
     "ItemEntityMixin",
     "ExperienceOrbMixin",
     "MobCategoryMixin",
-    "NoiseBasedAquiferMixin"
+    "NoiseBasedAquiferMixin",
+    "LocateCommandMixin",
+    "ExplorationMapFunctionMixin",
+    "VillagerTradesTreasureMapMixin",
+    "MapItemMixin",
+    "EnderEyeItemMixin",
+    "DolphinSwimToTreasureGoalMixin",
+    "PrimaryLevelDataAccessor",
+    "EyeOfEnderAccessor"
   ],
   "client": [],
   "injectors": {
