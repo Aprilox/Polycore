@@ -63,7 +63,7 @@ Tout ce que fait le Guard est affiché en direct dans le menu (quelle mesure est
 2. Retirer APT du client **et du serveur dédié** (APT agit côté serveur).
 3. Activer le TPS Guard, re-mesurer dans les mêmes conditions, comparer les rapports.
 
-## Étape 5 : Polycore 0.6.0 (en cours)
+## Étape 5 : Polycore 0.6.0 (publiée le 2026-12-09)
 
 Une version majeure pour toutes les versions de Minecraft et tous les loaders (1.18.2 → 26.3) :
 
@@ -78,8 +78,19 @@ Une version majeure pour toutes les versions de Minecraft et tous les loaders (1
 
 Les fichiers 0.5.0 et 0.5.1 restent en ligne : la 0.6.0 s'ajoute (les modpacks gardent leur fichier).
 
+## Étape 6 : Polycore 0.6.1 (publiée le 2026-12-13)
+
+Publiée en une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.2 → 26.4) :
+
+1. **Analyse de lag à deux listes** : les 10 entités et les 10 block entities les plus coûteuses, chacune avec sa position.
+2. **Recherche de structures sans gel** : `/locate structure`, `/locate biome`, cartes au trésor et des cartographes,
+   œil de l'Ender et dauphins cherchent sur un fil en arrière-plan (réglage `asyncLocate.enabled`) ; un mod qui touche
+   un de ces chemins (Async Locator…) le garde, `/polycore conflicts` dit lequel et pourquoi.
+3. **Minecraft 26.4** sur `main` (26.3 garde son jar, branche `mc/26.3`).
+4. **Licence** : modpacks et server packs autorisés sans demander, avec un crédit et un lien vers le GitHub.
+
+Les fichiers 0.5.0, 0.5.1 et 0.6.0 restent en ligne.
+
 ## Plus tard
 
-- Compatibilité multi-loader : Fabric, Forge (voir `docs/architecture.md`).
-- Autres versions de Minecraft (une branche par version).
 - Publication CurseForge / Modrinth automatique depuis les releases GitHub.
