@@ -97,7 +97,7 @@ def generateSpots = tasks.register('generatePolycoreSpots') {
         def spots = [:]
         (spotsSource.text =~ /new Spot\(("[^)]*)\)/).each { m ->
             def args = (m[1] =~ /"([^"]+)"/).collect { it[1] }
-            spots[args[0]] = args.drop(1)
+            spots[args[0]] = (spots[args[0]] ?: []) + args.drop(1) // an owner can be watched by several features
         }
         // "named srg" class lines, then "	name desc srg" method lines
         def classes = [:], declared = [:], anywhere = [:], current = null
