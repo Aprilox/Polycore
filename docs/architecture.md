@@ -129,6 +129,7 @@ the reason is logged and shown in the menu (`Hooks`, `Conflicts`).
 ## Threading rules
 
 - Tickets, chunk access and menus: server thread only.
+- Structure and biome searches (locate/AsyncLocate) run on one background thread; the chunks they need are still loaded by the server thread, which ServerChunkCache hands off-thread requests to.
 - Worldgen pool: noise, biomes, surface and carvers (the stages Paper/Moonrise also run in parallel).
 - FEATURES and LIGHT stay on vanilla's serial queues (they write to neighbouring chunks).
 - The pool never has more threads than the machine's logical cores.

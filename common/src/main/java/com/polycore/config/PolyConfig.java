@@ -31,6 +31,8 @@ public final class PolyConfig {
         /** Below this many logical cores the pool and parallel stages stay off: no gain measured on 1 core (PERF-0.6.md). 1 = always on. */
         public int parallelMinCores = 2;
         public boolean fastAquiferEnabled = true;
+        /** /locate searches run on a background thread (locate/AsyncLocate). */
+        public boolean asyncLocateEnabled = true;
         /** Hash each new chunk after its carvers stage so /polycore hash can compare terrain across worlds. */
         public boolean parityRecordTerrain = true;
         public boolean profilerEnabled = true;
