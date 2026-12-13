@@ -29,8 +29,8 @@ import net.minecraft.nbt.CompoundTag;
  * ({@code polycore@host:port;vanilla@host:port}), checks it stays connected, the HUD layer renders and the menu
  * opens with the right server section, and quits. Every result is a log line starting with {@code [Polycore selftest]}.
  * With {@code -Dpolycore.selftest.gallery=<dir>}, on the Polycore server it also runs a small benchmark (operator
- * only), then captures every menu page and the in-game HUD into that directory ({@code menu-<page>.png},
- * {@code hud-in-game.png}).
+ * only), then captures every menu page and the in-game HUD into that directory ({@code menu-<sidebar label>.png},
+ * {@code hud-enable.png}).
  */
 public final class ClientSelfTest {
     public static final boolean ENABLED = Boolean.getBoolean("polycore.selftest.client");
@@ -44,6 +44,7 @@ public final class ClientSelfTest {
     private static int server = 0;
     private static int hudBefore = 0;
     private static int shot = 0;
+    private static boolean lagLists = false; // second capture of the Lag page, scrolled down to its two lists
     private static volatile boolean written = false;
     private static boolean ok = true;
     private static final List<Target> TARGETS = new ArrayList<>();
@@ -128,19 +129,23 @@ public final class ClientSelfTest {
                 boolean running = st == null || st.getBoolean("benchRunning");
                 if ((running || wait < 100) && wait < 3600) return;
                 log(!running, "gallery: benchmark finished");
-                // A pile of invulnerable pigs takes most of the tick: the Lag page shows the exception the analysis suggests
+                // A pile of invulnerable pigs takes most of the tick: the Lag page shows the exception the analysis suggests;
+                // a field of hoppers fills its second list (block entities)
+                mc.player.connection.sendCommand("fill ~5 ~ ~5 ~14 ~1 ~14 hopper");
                 mc.player.connection.sendCommand("summon pig ~3 ~ ~ {Invulnerable:1b}");
                 for (int i = 0; i < 9; i++) mc.player.connection.sendCommand("execute as @e[type=pig] at @s run summon pig ~ ~ ~ {Invulnerable:1b}");
                 mc.player.connection.sendCommand("polycore lag analyze 5");
                 next(24);
             }
-            case 24 -> { // gallery: the 5 s analysis is over, remove the pigs before the pages are captured
+            case 24 -> { // gallery: the 5 s analysis is over, remove the pigs and hoppers before the pages are captured
                 if (wait < 200) return;
                 mc.player.connection.sendCommand("kill @e[type=pig]");
+                mc.player.connection.sendCommand("fill ~5 ~ ~5 ~14 ~1 ~14 air");
                 shot = 0;
                 next(21);
             }
             case 21 -> { // gallery: open the next page, or show the HUD alone after the last one
+                mc.getToasts().clear(); // no "New Recipe(s) Unlocked" toast over the menu
                 List<String> pages = PolyScreen.pageIds();
                 if (shot < pages.size()) {
                     mc.setScreen(new PolyScreen(pages.get(shot)));
@@ -157,8 +162,18 @@ public final class ClientSelfTest {
             }
             case 23 -> {
                 List<String> pages = PolyScreen.pageIds();
-                String name = shot < pages.size() ? "menu-" + pages.get(shot).replace('.', '-') + ".png" : "hud-in-game.png";
+                // Named after the sidebar label, as in the CurseForge and Modrinth galleries ("Menu Lag analyzer" -> menu-lag-analyzer.png)
+                String name = shot < pages.size()
+                        ? "menu-" + PolyScreen.pageLabel(pages.get(shot)).toLowerCase(java.util.Locale.ROOT).replace(' ', '-') + (lagLists ? "-lists" : "") + ".png"
+                        : "hud-enable.png";
                 if (!saved(mc, Path.of(GALLERY, name).toString(), "gallery " + name)) return;
+                if (shot < pages.size() && pages.get(shot).equals("server.lag") && !lagLists) {
+                    lagLists = true;
+                    mc.screen.mouseScrolled(0, 0, 0, -19); // 19 notches of 16 px: the "Last analysis" box and its two lists fill the page
+                    next(22);
+                    return;
+                }
+                lagLists = false;
                 if (++shot <= pages.size()) {
                     next(21);
                 } else {
