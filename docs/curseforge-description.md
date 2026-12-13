@@ -68,10 +68,11 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ## Requirements
 
-Polycore runs on Minecraft **1.18.2 to 26.3**, with NeoForge, Fabric or Forge. Each file is for one loader and one range of Minecraft versions, both written in its name (`polycore-<loader>-<minecraft versions>-<version>.jar`): pick the one that matches your game.
+Polycore runs on Minecraft **1.18.2 to 26.4**, with NeoForge, Fabric or Forge. Each file is for one loader and one range of Minecraft versions, both written in its name (`polycore-<loader>-<minecraft versions>-<version>.jar`): pick the one that matches your game.
 
 | Minecraft | NeoForge | Fabric | Forge | Java |
 |---|---|---|---|---|
+| 26.4 | yes | yes | yes | 25 |
 | 26.3 | yes | yes | yes | 25 |
 | 26.2 | yes | yes | yes | 25 |
 | 26.1 – 26.1.2 | yes | yes | yes | 25 |
