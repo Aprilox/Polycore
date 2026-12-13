@@ -17,6 +17,8 @@
   map is the same once filled and the world does not change. Setting `asyncLocate.enabled` (menu, Tick; on by
   default), off below 2 cores. Each path is checked for other mods on its own: a mod that changes one of them
   (Async Locator, a mod that changes `/locate` or the structure search) keeps it, and Polycore keeps the others.
+  Tested on dedicated Forge and Fabric 1.20.1 servers with Async Locator 1.3.0: no crash, the five paths are left
+  to it with the reason in the log, and the terrain is the same with optimizations on and off.
 - **Added: `/polycore conflicts`.** Lists in the chat or the console which optimization, or which structure search
   path, is left to another mod, which mod and why, with the command to keep it on anyway.
 - **Fixed:** the About page of the menu said "License: MIT". Polycore is under its own license (all rights
