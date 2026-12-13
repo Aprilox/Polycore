@@ -9,18 +9,24 @@ Polycore, meaning the source code, assets and documentation in this repository a
    You may download, build and use the Software free of charge, for any purpose, on any computer or server,
    including public Minecraft servers. You may modify it for your own use.
 
-2. Sharing
-   You may not share, publish, upload or otherwise redistribute the Software, in original or modified form, as
-   source code or compiled, including inside modpacks, server packs or on download sites, unless you first notify
-   the original author (for example by opening an issue at https://github.com/Aprilox/Polycore) and you:
+2. Modpacks
+   You may include the unmodified compiled Software in modpacks and server packs, on any platform, without asking
+   or notifying the author, provided that the modpack credits Polycore by its name and links to
+   https://github.com/Aprilox/Polycore (for example in its description, mod list or credits).
+
+3. Other sharing
+   Any other sharing, publishing, uploading or redistribution of the Software, in original or modified form, as
+   source code or compiled (for example on download sites, or a modified version, including inside a modpack),
+   requires that you first notify the original author (for example by opening an issue at
+   https://github.com/Aprilox/Polycore) and that you:
    a) credit Aprilox as the original author and link to https://github.com/Aprilox/Polycore;
    b) include this license file, unchanged, with what you share;
    c) clearly state any changes you made.
 
-3. Ownership
+4. Ownership
    These permissions do not transfer ownership of the Software. The name "Polycore" and its logo belong to the
    author. All rights not expressly granted in this license are reserved.
 
-4. No warranty
+5. No warranty
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHOR
    BE LIABLE FOR ANY CLAIM, DAMAGES, DATA LOSS OR WORLD CORRUPTION ARISING FROM THE USE OF THE SOFTWARE.

@@ -25,6 +25,15 @@ import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.animal.dolphin.Dolphin;
+import net.minecraft.world.entity.projectile.EyeOfEnder;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /**
  * Bodies of the automated server-side tests (each loader registers them as game tests), run with {@code gradlew runGameTestServer} (or tools/test/gametests.bat).
@@ -160,7 +169,9 @@ public final class PolyTests {
 
     public static void lagAnalysisSeesEntitiesAndBlockEntities(GameTestHelper helper) {
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.HOPPER);
-        net.minecraft.world.entity.Entity pig = helper.spawn(EntityTypes.PIG, new BlockPos(2, 1, 2));
+        // 11 pigs, each costlier than the hopper: they used to fill the 10 costliest sources and hide every block entity
+        java.util.List<net.minecraft.world.entity.Entity> pigs = new java.util.ArrayList<>();
+        for (int i = 0; i < 11; i++) pigs.add(helper.spawn(EntityTypes.PIG, new BlockPos(2, 1, 2)));
         suggestionPicksTheRightException(helper);
         LagCapture.reset(); // a slow world generation tick may have started a 30 s automatic analysis
         boolean started = LagCapture.start(1, null, false);
@@ -174,7 +185,7 @@ public final class PolyTests {
         }, 1_000_000L);
         helper.succeedWhen(() -> {
             // 5 ms per tick on the pig (the test server runs ticks back to back): the analysis suggests excluding it from the Guard
-            if (LagCapture.running()) LagCapture.entity(pig, 5_000_000L);
+            if (LagCapture.running()) for (net.minecraft.world.entity.Entity pig : pigs) LagCapture.entity(pig, 5_000_000L);
             // The test's own analysis: an automatic one may start right after it and replace last() 30 s later.
             CompoundTag last = LagCapture.last();
             helper.assertTrue(last != null && !last.getBooleanOr("auto", true), "Analysis still running");
@@ -182,6 +193,7 @@ public final class PolyTests {
             String types = last.getListOrEmpty("types").toString();
             helper.assertTrue(types.contains("minecraft:pig"), "Entity hook missing, types: " + types);
             helper.assertTrue(types.contains("minecraft:hopper"), "Block entity hook missing, types: " + types);
+            helper.assertTrue(last.getListOrEmpty("top").toString().contains("minecraft:hopper"), "Entities hid the hopper, top: " + last.get("top"));
             helper.assertTrue(sectionMs(last, "Entities") > 0, "Entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Block entities") > 0, "Block entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Chunk loading & saving") > 0, "Chunk tick time not measured (ServerLevelMixin)");
@@ -329,6 +341,176 @@ public final class PolyTests {
             helper.assertTrue(dirts == 1, "Two dirt items 1.5 blocks apart merge under the Guard");
             helper.assertTrue(stones == 2, "Two excluded stone items must not merge (" + stones + " left)");
             restore.run();
+        });
+    }
+
+    // ------------------------------------------------------------------ background structure search
+
+    /**
+     * /locate searches run off the server thread, give vanilla's result (structure and biome) and hand it back on the
+     * server thread; the command goes through the hook. Rule 2: a single background thread.
+     */
+    public static void locateSearchesOffThread(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        withStructures(server);
+        net.minecraft.core.BlockPos from = FAR;
+        var structures = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getOrThrow(net.minecraft.tags.StructureTags.VILLAGE);
+        Thread serverThread = Thread.currentThread();
+        // Vanilla, on the server thread, first.
+        var vanilla = level.getChunkSource().getGenerator().findNearestMapStructure(level, structures, from, 100, false);
+        var vanillaBiome = level.findClosestBiome3d(b -> true, from, 6400, 32, 64);
+        java.util.concurrent.atomic.AtomicReference<String> structure = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<String> biome = new java.util.concurrent.atomic.AtomicReference<>();
+        helper.assertTrue(vanilla != null, "The test world must have villages to compare against");
+        helper.assertTrue(com.polycore.locate.AsyncLocate.active(com.polycore.util.Conflicts.Feature.LOCATE_COMMAND),
+                "Background search must be on: " + Optimization.ASYNC_LOCATE.blockReason());
+        java.util.concurrent.atomic.AtomicReference<Thread> searchedOn = new java.util.concurrent.atomic.AtomicReference<>();
+        com.polycore.locate.AsyncLocate.run(server, () -> {
+            searchedOn.set(Thread.currentThread());
+            return level.getChunkSource().getGenerator().findNearestMapStructure(level, structures, from, 100, false);
+        }, (found, took) -> structure.set(Thread.currentThread() != serverThread ? "callback off the server thread"
+                : java.util.Objects.equals(pos(found), pos(vanilla)) ? "ok" : "found " + pos(found) + ", vanilla " + pos(vanilla)));
+        com.polycore.locate.AsyncLocate.run(server, () -> level.findClosestBiome3d(b -> true, from, 6400, 32, 64),
+                (found, took) -> biome.set(java.util.Objects.equals(pos(found), pos(vanillaBiome)) ? "ok"
+                        : "found " + pos(found) + ", vanilla " + pos(vanillaBiome)));
+        try {
+            int r = server.getCommands().getDispatcher().execute("locate structure #minecraft:village",
+                    server.createCommandSourceStack().withSuppressedOutput().withPosition(net.minecraft.world.phys.Vec3.atCenterOf(from)));
+            helper.assertTrue(r == 0, "The command must hand the search to the background (0), got " + r);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        Polycore.LOGGER.info("[Polycore] Background search test: vanilla village {}, biome {}", pos(vanilla), pos(vanillaBiome));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(structure.get() != null && biome.get() != null, "still searching");
+            helper.assertTrue(searchedOn.get() != serverThread, "The search ran on the server thread");
+            helper.assertTrue("ok".equals(structure.get()), "Structure: " + structure.get());
+            helper.assertTrue("ok".equals(biome.get()), "Biome: " + biome.get());
+        });
+    }
+
+    private static Object pos(com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, ?> p) {
+        return p == null ? null : p.getFirst();
+    }
+
+    /** Far from the test grid: the structures found there never reach a test area. */
+    private static final BlockPos FAR = new BlockPos(40_000, 64, 40_000);
+
+    /**
+     * The game test world (a flat desert) is made without structures, so every search finds nothing. i_locate, the
+     * last batch, turns them on to compare real villages and strongholds, and leaves them on.
+     */
+    private static void withStructures(MinecraftServer server) {
+        var s = server.getWorldGenSettings();
+        if (!s.options().generateStructures()) ((com.polycore.mixin.MinecraftServerAccessor) server).polycore$setWorldGenSettings(
+                new net.minecraft.world.level.levelgen.WorldGenSettings(s.options().withStructures(true), s.dimensions()));
+    }
+
+    /** A vanilla reference: the background search off for this call (the setting is read live). */
+    private static <T> T vanilla(java.util.function.Supplier<T> call) {
+        boolean before = PolyConfig.get().asyncLocateEnabled;
+        PolyConfig.get().asyncLocateEnabled = false;
+        try {
+            return call.get();
+        } finally {
+            PolyConfig.get().asyncLocateEnabled = before;
+        }
+    }
+
+    /**
+     * Treasure maps of chests and of cartographers (26.2 trades run the same function with the villager) get their id
+     * at once and their content after the background search: then the very map vanilla makes (center, scale, biome
+     * preview, target decoration).
+     */
+    public static void explorationMapsMatchVanilla(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        withStructures(level.getServer());
+        var function = net.minecraft.world.level.storage.loot.functions.ExplorationMapFunction.makeExplorationMap()
+                .setDestination(net.minecraft.tags.StructureTags.VILLAGE)
+                .setMapDecoration(net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X).setZoom((byte) 1)
+                .setSkipKnownStructures(false).build();
+        Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(1, 1, 1));
+        var origin = net.minecraft.world.phys.Vec3.atCenterOf(FAR);
+        var chest = new LootContext.Builder(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin)
+                .create(LootContextParamSets.CHEST)).create(java.util.Optional.empty());
+        var trade = new LootContext.Builder(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin)
+                .withParameter(LootContextParams.THIS_ENTITY, villager)
+                .withParameter(LootContextParams.ADDITIONAL_COST_COMPONENT_ALLOWED, net.minecraft.util.Unit.INSTANCE)
+                .create(LootContextParamSets.VILLAGER_TRADE)).create(java.util.Optional.empty());
+        ItemStack reference = vanilla(() -> function.apply(new ItemStack(Items.MAP), chest));
+        helper.assertTrue(com.polycore.locate.AsyncLocate.hasTarget(reference), "The test world must have villages for the map to point to");
+        ItemStack fromChest = function.apply(new ItemStack(Items.MAP), chest);
+        ItemStack fromTrade = function.apply(new ItemStack(Items.MAP), trade);
+        for (ItemStack map : new ItemStack[] {fromChest, fromTrade}) {
+            helper.assertTrue(map.has(DataComponents.MAP_ID) && !com.polycore.locate.AsyncLocate.hasTarget(map),
+                    "The map must get its id at once and its target only after the background search");
+        }
+        helper.succeedWhen(() -> {
+            helper.assertTrue(com.polycore.locate.AsyncLocate.hasTarget(fromChest) && com.polycore.locate.AsyncLocate.hasTarget(fromTrade), "still searching");
+            helper.assertTrue(sameMap(level, reference, fromChest), "The chest map differs from vanilla's");
+            helper.assertTrue(sameMap(level, reference, fromTrade), "The cartographer map differs from vanilla's");
+        });
+    }
+
+    private static boolean sameMap(ServerLevel level, ItemStack a, ItemStack b) {
+        var da = net.minecraft.world.item.MapItem.getSavedData(a, level);
+        var db = net.minecraft.world.item.MapItem.getSavedData(b, level);
+        return da != null && db != null && da.centerX == db.centerX && da.centerZ == db.centerZ && da.scale == db.scale
+                && da.dimension == db.dimension && java.util.Arrays.equals(da.colors, db.colors)
+                && java.util.Objects.equals(a.get(DataComponents.MAP_DECORATIONS), b.get(DataComponents.MAP_DECORATIONS));
+    }
+
+    /** An eye of ender flies only once its background search ends, from where it was thrown, to vanilla's stronghold. */
+    public static void enderEyeMatchesVanilla(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        withStructures(level.getServer());
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        // Placed at the world spawn, whose chunks may unload: an eye saved and loaded again loses its target.
+        player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.ENDER_EYE, 4));
+        BlockPos found = level.findNearestMapStructure(net.minecraft.tags.StructureTags.EYE_OF_ENDER_LOCATED, player.blockPosition(), 100, false);
+        helper.assertTrue(found != null, "The test world must have strongholds");
+        EyeOfEnder expected = new EyeOfEnder(level, player.getX(), player.getY(0.5), player.getZ());
+        expected.signalTo(net.minecraft.world.phys.Vec3.atLowerCornerOf(found));
+        var target = ((com.polycore.mixin.EyeOfEnderAccessor) expected).polycore$target();
+        var around = player.getBoundingBox().inflate(32);
+        Items.ENDER_EYE.use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(level.getEntitiesOfClass(EyeOfEnder.class, around).isEmpty(), "The eye must fly only once its search ends");
+        helper.succeedWhen(() -> {
+            var eyes = level.getEntitiesOfClass(EyeOfEnder.class, around);
+            helper.assertTrue(!eyes.isEmpty(), "still searching");
+            var flies = ((com.polycore.mixin.EyeOfEnderAccessor) eyes.get(0)).polycore$target();
+            helper.assertTrue(target.equals(flies), "The eye flies to " + flies + ", vanilla's to " + target);
+            // The next batch may reuse this place: a player left here would count as near its mobs (guardneverslowsprotectedmobs).
+            level.getServer().getPlayerList().remove(player);
+        });
+    }
+
+    /**
+     * A dolphin fed a fish searches in the background and ends as vanilla's: the same treasure, or (no ocean in the
+     * desert test world, so no ruin nor wreck) it gives up.
+     */
+    public static void dolphinSearchMatchesVanilla(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        withStructures(level.getServer());
+        Dolphin dolphin = helper.spawn(EntityTypes.DOLPHIN, new BlockPos(1, 1, 1));
+        BlockPos found = level.findNearestMapStructure(net.minecraft.tags.StructureTags.DOLPHIN_LOCATED, dolphin.blockPosition(), 50, false);
+        long before = com.polycore.locate.AsyncLocate.backgroundSearches();
+        // The self-test mod takes this path (conflictsseeothermodsonly): set it aside here to test Polycore's search.
+        PolyConfig.Data cfg = PolyConfig.get();
+        java.util.List<String> keepIgnored = cfg.conflictIgnoredMods;
+        cfg.conflictIgnoredMods = java.util.List.of("polycore-selftest");
+        com.polycore.util.Conflicts.rescan();
+        dolphin.setGotFish(true);
+        helper.succeedWhen(() -> {
+            BlockPos treasure = ((com.polycore.mixin.DolphinAccessor) dolphin).polycore$treasurePos();
+            helper.assertTrue(found != null ? treasure != null : !dolphin.gotFish(), "still searching");
+            helper.assertTrue(java.util.Objects.equals(treasure, found), "The dolphin swims to " + treasure + ", vanilla's to " + found);
+            helper.assertTrue(com.polycore.locate.AsyncLocate.backgroundSearches() > before, "The dolphin searched on the server thread");
+            cfg.conflictIgnoredMods = keepIgnored;
+            com.polycore.util.Conflicts.rescan();
         });
     }
 
@@ -485,7 +667,7 @@ public final class PolyTests {
         java.util.Map<com.polycore.util.Conflicts.Feature, String> found = com.polycore.util.Conflicts.reasons();
         boolean selfTest = Boolean.getBoolean("polycore.selftest");
         for (com.polycore.util.Conflicts.Feature f : com.polycore.util.Conflicts.Feature.values()) {
-            if (selfTest && f == com.polycore.util.Conflicts.Feature.SIM_DISTANCE) continue;
+            if (selfTest && (f == com.polycore.util.Conflicts.Feature.SIM_DISTANCE || f == com.polycore.util.Conflicts.Feature.DOLPHIN_TREASURE)) continue;
             helper.assertFalse(found.containsKey(f), "Polycore's own mixins must not count as a conflict: " + f + " " + found.get(f));
         }
         if (selfTest) {
@@ -496,6 +678,30 @@ public final class PolyTests {
                             + com.polycore.util.Conflicts.applied("net/minecraft/server/players/PlayerList")
                             + "; ServerLevel: " + com.polycore.util.Conflicts.applied("net/minecraft/server/level/ServerLevel"));
             helper.assertTrue(TpsGuard.Measure.SIM_DISTANCE.blockReason() != null, "The simulation distance measure must be off");
+            // A mod changing one search path keeps that path; the other paths and the setting stay Polycore's.
+            String dolphin = found.get(com.polycore.util.Conflicts.Feature.DOLPHIN_TREASURE);
+            helper.assertTrue(dolphin != null && dolphin.contains("polycore-selftest") && dolphin.contains("DolphinSelfTestMixin"),
+                    "Another mod changing the dolphins' treasure search must be found, got: " + dolphin);
+            helper.assertFalse(com.polycore.locate.AsyncLocate.active(com.polycore.util.Conflicts.Feature.DOLPHIN_TREASURE),
+                    "The dolphins' search is left to the other mod");
+            for (var f : java.util.List.of(com.polycore.util.Conflicts.Feature.LOCATE_COMMAND, com.polycore.util.Conflicts.Feature.TREASURE_MAP,
+                    com.polycore.util.Conflicts.Feature.TRADE_MAP, com.polycore.util.Conflicts.Feature.ENDER_EYE)) {
+                helper.assertTrue(com.polycore.locate.AsyncLocate.active(f), f + " must stay in the background: " + com.polycore.util.Conflicts.reason(f));
+            }
+            helper.assertTrue(com.polycore.optim.Optimization.ASYNC_LOCATE.blockReason() == null,
+                    "One path taken by another mod leaves the setting on: " + com.polycore.optim.Optimization.ASYNC_LOCATE.blockReason());
+            java.util.List<String> text = new java.util.ArrayList<>();
+            var server = helper.getLevel().getServer();
+            var src = server.createCommandSourceStack().withSuppressedOutput();
+            text.addAll(com.polycore.util.Conflicts.textSummary());
+            try {
+                helper.assertTrue(server.getCommands().getDispatcher().execute("polycore conflicts", src) == 1, "/polycore conflicts runs");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalStateException(e);
+            }
+            helper.assertTrue(text.stream().anyMatch(l -> l.contains("Background search: dolphins") && l.contains("polycore-selftest")
+                            && l.contains("/polycore exception conflicts add polycore-selftest")),
+                    "/polycore conflicts names the mod that took the dolphins' path: " + text);
             helper.assertTrue(TpsGuard.Measure.ITEM_MERGE.blockReason() == null,
                     "A '*' mixin whose injection point is not in the item merging code must not block it: "
                             + TpsGuard.Measure.ITEM_MERGE.blockReason());

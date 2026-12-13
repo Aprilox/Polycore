@@ -16,7 +16,15 @@
     "ItemEntityMixin",
     "ExperienceOrbMixin",
     "MobCategoryMixin",
-    "NoiseBasedAquiferMixin"
+    "NoiseBasedAquiferMixin",
+    "LocateCommandMixin",
+    "ExplorationMapFunctionMixin",
+    "MapItemMixin",
+    "EnderEyeItemMixin",
+    "DolphinAccessor",
+    "DolphinSwimToTreasureGoalMixin",
+    "MinecraftServerAccessor",
+    "EyeOfEnderAccessor"
   ],
   "client": [],
   "injectors": {
