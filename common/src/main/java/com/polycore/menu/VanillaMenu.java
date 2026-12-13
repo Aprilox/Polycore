@@ -321,7 +321,7 @@ public final class VanillaMenu extends ChestMenu {
     private static ItemStack pane(Item item) {
         ItemStack s = new ItemStack(item);
         s.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
-        s.set(DataComponents.TOOLTIP_DISPLAY, new net.minecraft.world.item.component.TooltipDisplay(true, it.unimi.dsi.fastutil.objects.ReferenceSortedSets.emptySet()));
+        s.set(DataComponents.TOOLTIP_DISPLAY, new net.minecraft.world.item.component.TooltipDisplay(true, true, it.unimi.dsi.fastutil.objects.ReferenceSortedSets.emptySet()));
         return s;
     }
 

@@ -10,12 +10,12 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** In 26.x, createBiomes lives in ChunkGenerator (no longer overridden): same executor swap as NoiseBasedChunkGeneratorMixin. */
+/** In 26.4, ChunkGenerator splits the biome work in createNoiseBiomes (climate sampling) and createBiomes (upscaling): same executor swap as NoiseBasedChunkGeneratorMixin. */
 @Mixin(ChunkGenerator.class)
 abstract class ChunkGeneratorMixin {
 
     @WrapOperation(
-            method = "createBiomes",
+            method = {"createNoiseBiomes", "createBiomes"},
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"

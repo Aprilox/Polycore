@@ -1,9 +1,6 @@
 package com.polycore.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.polycore.config.PolyConfig;
@@ -26,7 +23,11 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,7 +49,7 @@ public final class PolyCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         LiteralCommandNode<CommandSourceStack> root = d.register(Commands.literal("polycore")
-                .requires(Permissions::canView)
+                .requires(Permissions.VIEW_COMMAND)
                 .executes(c -> openMenu(c, "server.dashboard"))
                 .then(Commands.literal("menu").executes(c -> openMenu(c, "server.dashboard")))
                 .then(Commands.literal("status").executes(c -> openMenu(c, "server.optimizations")))
@@ -59,56 +60,56 @@ public final class PolyCommands {
                 }))
                 .then(Commands.literal("profiler")
                         .executes(c -> openMenu(c, "server.profiler"))
-                        .then(Commands.literal("reset").requires(Permissions::canEdit).executes(PolyCommands::profilerReset)))
+                        .then(Commands.literal("reset").requires(Permissions.EDIT_COMMAND).executes(PolyCommands::profilerReset)))
                 .then(Commands.literal("report").executes(c -> openMenu(c, "server.reports")))
                 .then(Commands.literal("guard").executes(c -> openMenu(c, "server.guard")))
                 .then(Commands.literal("lag")
                         .executes(c -> openMenu(c, "server.lag"))
-                        .then(Commands.literal("analyze").requires(Permissions::canEdit)
+                        .then(Commands.literal("analyze").requires(Permissions.EDIT_COMMAND)
                                 .executes(c -> lagAnalyze(c, PolyConfig.get().lagCaptureSeconds))
-                                .then(Commands.argument("seconds", IntegerArgumentType.integer(5, 300))
-                                        .executes(c -> lagAnalyze(c, IntegerArgumentType.getInteger(c, "seconds")))))
-                        .then(Commands.literal("alerts").requires(Permissions::canEdit)
-                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                .then(Commands.argument("seconds", IntegerArgument.integer(5, 300))
+                                        .executes(c -> lagAnalyze(c, IntegerArgument.getInteger(c, "seconds")))))
+                        .then(Commands.literal("alerts").requires(Permissions.EDIT_COMMAND)
+                                .then(Commands.argument("enabled", BooleanArgument.bool())
                                         .executes(PolyCommands::lagAlerts))))
-                .then(Commands.literal("toggle").requires(Permissions::canEdit)
-                        .then(Commands.argument("id", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                        Arrays.stream(Optimization.values()).filter(o -> o.kind == Optimization.Kind.ACTIVE).map(o -> o.id), b))
+                .then(Commands.literal("toggle").requires(Permissions.EDIT_COMMAND)
+                        .then(Commands.argument("id", StringArgument.word())
+                                .suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(
+                                        Arrays.stream(Optimization.values()).filter(o -> o.kind == Optimization.Kind.ACTIVE).map(o -> o.id), b)))
                                 .executes(c -> toggle(c, null))
-                                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                                        .executes(c -> toggle(c, BoolArgumentType.getBool(c, "enabled"))))))
-                .then(Commands.literal("set").requires(Permissions::canEdit)
-                        .then(Commands.argument("key", StringArgumentType.string())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Settings.all().stream().map(s -> s.key), b))
-                                .then(Commands.argument("value", StringArgumentType.word())
+                                .then(Commands.argument("enabled", BooleanArgument.bool())
+                                        .executes(c -> toggle(c, BooleanArgument.getBool(c, "enabled"))))))
+                .then(Commands.literal("set").requires(Permissions.EDIT_COMMAND)
+                        .then(Commands.argument("key", StringArgument.string())
+                                .suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(Settings.all().stream().map(s -> s.key), b)))
+                                .then(Commands.argument("value", StringArgument.word())
                                         .executes(PolyCommands::set))))
-                .then(Commands.literal("threads").requires(Permissions::canEdit)
-                        .then(Commands.argument("count", IntegerArgumentType.integer(0, WorldgenPool.maxThreads()))
-                                .executes(c -> setValue(c, Settings.POOL_THREADS, Integer.toString(IntegerArgumentType.getInteger(c, "count"))))))
+                .then(Commands.literal("threads").requires(Permissions.EDIT_COMMAND)
+                        .then(Commands.argument("count", IntegerArgument.integer(0, WorldgenPool.maxThreads()))
+                                .executes(c -> setValue(c, Settings.POOL_THREADS, Integer.toString(IntegerArgument.getInteger(c, "count"))))))
                 .then(exceptionNode())
-                .then(Commands.literal("reload").requires(Permissions::canEdit).executes(PolyCommands::reload))
-                .then(Commands.literal("pregen").requires(Permissions::canEdit)
+                .then(Commands.literal("reload").requires(Permissions.EDIT_COMMAND).executes(PolyCommands::reload))
+                .then(Commands.literal("pregen").requires(Permissions.EDIT_COMMAND)
                         .then(Commands.literal("start")
-                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 5000))
+                                .then(Commands.argument("radius", IntegerArgument.integer(1, 5000))
                                         .executes(c -> pregenStart(c, 0))
-                                        .then(Commands.argument("concurrency", IntegerArgumentType.integer(1, 4096))
-                                                .executes(c -> pregenStart(c, IntegerArgumentType.getInteger(c, "concurrency"))))))
+                                        .then(Commands.argument("concurrency", IntegerArgument.integer(1, 4096))
+                                                .executes(c -> pregenStart(c, IntegerArgument.getInteger(c, "concurrency"))))))
                         .then(Commands.literal("stop").executes(c -> {
                             PregenManager.stop(c.getSource());
                             return 1;
                         }))
                         .then(Commands.literal("status").executes(PolyCommands::pregenStatus)))
-                .then(Commands.literal("bench").requires(Permissions::canEdit)
+                .then(Commands.literal("bench").requires(Permissions.EDIT_COMMAND)
                         .executes(c -> bench(c, PolyConfig.get().benchDefaultRadius))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(2, 64))
-                                .executes(c -> bench(c, IntegerArgumentType.getInteger(c, "radius")))))
-                .then(Commands.literal("hash").requires(Permissions::canEdit)
+                        .then(Commands.argument("radius", IntegerArgument.integer(2, 64))
+                                .executes(c -> bench(c, IntegerArgument.getInteger(c, "radius")))))
+                .then(Commands.literal("hash").requires(Permissions.EDIT_COMMAND)
                         .executes(c -> hash(c, 4))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(0, 8))
-                                .executes(c -> hash(c, IntegerArgumentType.getInteger(c, "radius"))))));
+                        .then(Commands.argument("radius", IntegerArgument.integer(0, 8))
+                                .executes(c -> hash(c, IntegerArgument.getInteger(c, "radius"))))));
 
-        d.register(Commands.literal("pc").requires(Permissions::canView)
+        d.register(Commands.literal("pc").requires(Permissions.VIEW_COMMAND)
                 .executes(c -> openMenu(c, "server.dashboard"))
                 .redirect(root));
     }
@@ -160,7 +161,7 @@ public final class PolyCommands {
 
     private static int toggle(CommandContext<CommandSourceStack> c, Boolean value) {
         CommandSourceStack s = c.getSource();
-        String id = StringArgumentType.getString(c, "id");
+        String id = StringArgument.getString(c, "id");
         Optimization o = Optimization.byId(id);
         if (o == null) {
             Notifier.send(s, Notifier.Level.ERROR, "Unknown optimization", id);
@@ -177,7 +178,7 @@ public final class PolyCommands {
     }
 
     private static int set(CommandContext<CommandSourceStack> c) {
-        return setValue(c, StringArgumentType.getString(c, "key"), StringArgumentType.getString(c, "value"));
+        return setValue(c, StringArgument.getString(c, "key"), StringArgument.getString(c, "value"));
     }
 
     private static int setValue(CommandContext<CommandSourceStack> c, String key, String value) {
@@ -217,13 +218,13 @@ public final class PolyCommands {
             node.then(Commands.literal(which)
                     .executes(c -> exceptionList(c, which))
                     .then(Commands.literal("list").executes(c -> exceptionList(c, which)))
-                    .then(Commands.literal("add").requires(Permissions::canEdit)
-                            .then(Commands.argument("value", StringArgumentType.greedyString())
-                                    .suggests((c, b) -> SharedSuggestionProvider.suggest(exceptionCandidates(which), b))
+                    .then(Commands.literal("add").requires(Permissions.EDIT_COMMAND)
+                            .then(Commands.argument("value", StringArgument.greedyString())
+                                    .suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(exceptionCandidates(which), b)))
                                     .executes(c -> exceptionEdit(c, which, true))))
-                    .then(Commands.literal("remove").requires(Permissions::canEdit)
-                            .then(Commands.argument("value", StringArgumentType.greedyString())
-                                    .suggests((c, b) -> SharedSuggestionProvider.suggest(exceptions(which), b))
+                    .then(Commands.literal("remove").requires(Permissions.EDIT_COMMAND)
+                            .then(Commands.argument("value", StringArgument.greedyString())
+                                    .suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(exceptions(which), b)))
                                     .executes(c -> exceptionEdit(c, which, false)))));
         }
         return node;
@@ -269,7 +270,7 @@ public final class PolyCommands {
     private static int exceptionEdit(CommandContext<CommandSourceStack> c, String which, boolean add) {
         CommandSourceStack s = c.getSource();
         boolean upper = which.equals("forceoff");
-        String raw = StringArgumentType.getString(c, "value").strip();
+        String raw = StringArgument.getString(c, "value").strip();
         String v = upper ? raw.toUpperCase(java.util.Locale.ROOT) : raw.toLowerCase(java.util.Locale.ROOT);
         String err = null;
         if (add && upper && Arrays.stream(com.polycore.util.Conflicts.Feature.values()).noneMatch(f -> f.name().equals(v))) {
@@ -333,7 +334,7 @@ public final class PolyCommands {
             Notifier.send(c.getSource(), Notifier.Level.ERROR, "Lag alerts", "Only players receive alerts; the console always gets them.");
             return 0;
         }
-        boolean on = BoolArgumentType.getBool(c, "enabled");
+        boolean on = BooleanArgument.getBool(c, "enabled");
         LagMonitor.setAlerts(p, on);
         Notifier.send(p, Notifier.Level.SUCCESS, "Lag alerts", on ? "On: you will be told when the server lags" : "Off");
         return 1;
@@ -343,7 +344,7 @@ public final class PolyCommands {
 
     private static int pregenStart(CommandContext<CommandSourceStack> c, int concurrency) {
         CommandSourceStack s = c.getSource();
-        int radius = IntegerArgumentType.getInteger(c, "radius");
+        int radius = IntegerArgument.getInteger(c, "radius");
         BlockPos pos = BlockPos.containing(s.getPosition());
         PregenManager.startPregen(s.getLevel(), pos.getX() >> 4, pos.getZ() >> 4, radius, concurrency,
                 PolyConfig.get().pregenKeepTps, s.getPlayer(), s);

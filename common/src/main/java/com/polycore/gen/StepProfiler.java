@@ -18,7 +18,7 @@ import net.minecraft.nbt.ListTag;
 public final class StepProfiler {
     /** Display order of the vanilla stages (others are appended). */
     private static final List<String> ORDER = List.of(
-            "structure_starts", "structure_references", "biomes", "terrain",
+            "structure_starts", "structure_references", "noise_biomes", "biomes", "terrain",
             "features", "initialize_light", "light", "spawn", "full",
             "calc:biomes", "calc:noise", "calc:terrain");
 

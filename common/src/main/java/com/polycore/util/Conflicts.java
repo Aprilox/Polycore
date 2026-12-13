@@ -44,7 +44,7 @@ public final class Conflicts {
     public enum Feature {
         WORLDGEN_POOL("Dedicated worldgen pool", false,
                 new Spot("net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator", "buildTerrain"),
-                new Spot("net/minecraft/world/level/chunk/ChunkGenerator", "createBiomes")),
+                new Spot("net/minecraft/world/level/chunk/ChunkGenerator", "createNoiseBiomes", "createBiomes")),
         // Calls the original, but on other threads at the same time: another mod's code there may not expect it.
         PARALLEL_STAGES("Parallel surface & carvers", true,
                 new Spot("net/minecraft/world/level/chunk/status/ChunkStep", "apply"),

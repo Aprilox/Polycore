@@ -32,7 +32,7 @@ public final class PolycoreFabricClient implements ClientModInitializer {
         PolycoreClient.init();
         PolycoreClient.openKey = openMenu;
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Polycore.MODID, "hud"), (graphics, deltaTracker) -> HudOverlay.extractRenderState(graphics));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Polycore.MODID, "hud"), HudOverlay::extractRenderState);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             boolean pressed = false;
             while (openMenu.consumeClick()) pressed = true;

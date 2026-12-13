@@ -5,7 +5,6 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
@@ -35,16 +34,17 @@ final class NoiseHarness {
         Holder<MultiNoiseBiomeSourceParameterList> biomes = ra.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                 .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
         this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(biomes), settings);
-        this.random = RandomState.create(ra.lookupOrThrow(Registries.NOISE), seed, settings.value());
+        this.random = RandomState.createForGenerator(ra.lookupOrThrow(Registries.NOISE), seed, generator, level);
     }
 
     ProtoChunk fill(int cx, int cz) {
         ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
-        generator.createBiomes(random, Blender.empty(), level.structureManager(), chunk).join();
+        // 26.4: the biome source stands in for the neighbours' noise biomes (vanilla reads them from the 3x3 chunks, same values).
+        generator.createBiomes(generator.getBiomeSource().createCachingResolver(random), random, chunk).join();
         chunk.setPersistedStatus(ChunkStatus.BIOMES); // the chunk pipeline does this in vanilla; buildSurface reads the biomes
-        // 26.x: noise, surface and carvers are one stage (buildTerrain); no carver region, no biome pre-filter.
-        return (ProtoChunk) generator.buildTerrain(chunk, Blender.empty(), random, level.structureManager(),
-                new BiomeManager(chunk, 0L), null, null).join();
+        // 26.x: noise, surface and carvers are one stage (buildTerrain); no carver region.
+        return (ProtoChunk) generator.buildTerrain(chunk, Blender.empty(), random, level.structureManager(), null,
+                chunk.collectBiomesInPalette(new java.util.HashSet<>())).join();
     }
 
     /** Order-sensitive hash of every block of the chunk and of the fluids scheduled to flow. */

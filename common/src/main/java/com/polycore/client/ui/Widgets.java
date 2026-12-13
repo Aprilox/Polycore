@@ -35,9 +35,9 @@ public final class Widgets {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
             Font font = Minecraft.getInstance().font;
-            boolean hover = this.isHoveredOrFocused() && this.active;
+            boolean hover = this.isHighlighted() && this.active;
             int bg, border, text;
             switch (style) {
                 case PRIMARY -> {
@@ -110,11 +110,11 @@ public final class Widgets {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             int track = value ? (this.active ? 0xFF0E7490 : 0xFF1F3B47) : 0xFF1A2638;
             int border = value ? (this.active ? Theme.ACCENT : 0xFF2B4F5C) : 0xFF2C3E5A;
-            if (this.isHoveredOrFocused() && this.active) border = 0xFFFFFFFF;
+            if (this.isHighlighted() && this.active) border = 0xFFFFFFFF;
             g.fill(x, y, x + w, y + h, track);
             g.outline(x, y, w, h, border);
             int knobX = value ? x + w - 12 : x + 2;

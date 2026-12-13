@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -196,7 +196,7 @@ public final class PolyScreen extends Screen {
         });
     }
 
-    private void renderConfirm(GuiGraphicsExtractor gr, int mouseX, int mouseY, float partialTick) {
+    private void renderConfirm(GuiGraphicsExtractor gr) {
         if (confirm == null || confirmOk == null) return;
         gr.nextStratum(); // above the page widgets and text
         gr.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xC0000000);
@@ -209,8 +209,8 @@ public final class PolyScreen extends Screen {
                 ty += 10;
             }
         }
-        confirmOk.extractRenderState(gr, mouseX, mouseY, partialTick);
-        confirmCancel.extractRenderState(gr, mouseX, mouseY, partialTick);
+        confirmOk.extractRenderState(gr);
+        confirmCancel.extractRenderState(gr);
     }
 
     @Override
@@ -335,8 +335,8 @@ public final class PolyScreen extends Screen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         graphics.fill(0, 0, this.width, this.height, Theme.BACKDROP);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, Theme.PANEL);
         graphics.fill(panelX, panelY + 28, panelX + 112, panelY + panelH, Theme.SIDEBAR);
@@ -350,8 +350,8 @@ public final class PolyScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         g = graphics;
         renderHeader(graphics);
         renderSidebarGroups(graphics);
@@ -368,11 +368,11 @@ public final class PolyScreen extends Screen {
             graphics.fill(x, contentY, x + 2, contentBottom, 0x30FFFFFF);
             graphics.fill(x, barY, x + 2, barY + barH, 0xA0FFFFFF);
         }
-        renderConfirm(graphics, mouseX, mouseY, partialTick);
+        renderConfirm(graphics);
     }
 
     private void renderHeader(GuiGraphicsExtractor gr) {
-        gr.blit(RenderPipelines.GUI_TEXTURED, ICON, panelX + 6, panelY + 5, 0f, 0f, 18, 18, 128, 128, 128, 128);
+        gr.blit(GuiPipeline.TEXTURED, ICON, panelX + 6, panelY + 5, 0f, 0f, 18, 18, 128, 128, 128, 128);
         gr.text(font, "Polycore", panelX + 28, panelY + 6, Theme.TEXT, false);
         gr.text(font, "v" + Services.PLATFORM.modVersion() + " - Multicore optimization", panelX + 28, panelY + 16, Theme.DIM, false);
 
@@ -1545,7 +1545,7 @@ public final class PolyScreen extends Screen {
                 + "with the tools to measure the gain yourself: stage profiler, A/B benchmark and parity fingerprint.";
         int h = 20 + wrapLines(body, contentW - 2 * PAD) * 10 + 52;
         card(contentX, y, contentW, h);
-        if (pass == Pass.FOREGROUND) g.blit(RenderPipelines.GUI_TEXTURED, ICON, contentX + contentW - PAD - 40, y + PAD, 0f, 0f, 40, 40, 128, 128, 128, 128);
+        if (pass == Pass.FOREGROUND) g.blit(GuiPipeline.TEXTURED, ICON, contentX + contentW - PAD - 40, y + PAD, 0f, 0f, 40, 40, 128, 128, 128, 128);
         text("Polycore v" + Services.PLATFORM.modVersion(), contentX + PAD, y + 6, Theme.TEXT);
         int ty = wrapped(body, contentX + PAD, y + 20, contentW - 2 * PAD - 50, Theme.MUTED);
         text("Author: Aprilox", contentX + PAD, ty + 8, Theme.TEXT);

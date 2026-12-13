@@ -55,6 +55,7 @@ public final class Polycore {
     }
 
     public static void onServerTickStart(MinecraftServer server) {
+        com.polycore.util.Permissions.server = server; // read by the /polycore command checks
         ServerMetrics.onTickStart();
         LagMonitor.tickStart();
         long start = System.nanoTime();
@@ -90,6 +91,7 @@ public final class Polycore {
     }
 
     public static void onServerStopping(MinecraftServer server) {
+        com.polycore.util.Permissions.server = null;
         PregenManager.shutdown();
         LagCapture.reset();
         LagMonitor.reset();

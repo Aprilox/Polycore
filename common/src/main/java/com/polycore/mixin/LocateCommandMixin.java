@@ -4,10 +4,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.polycore.locate.AsyncLocate;
 import com.polycore.util.Conflicts;
-import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
-import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -34,19 +32,16 @@ abstract class LocateCommandMixin {
     @Shadow @Final private static DynamicCommandExceptionType ERROR_BIOME_NOT_FOUND;
 
     @Shadow
-    private static Optional<? extends HolderSet.ListBacked<Structure>> getHolders(
-            ResourceOrTagKeyArgument.Result<Structure> resourceOrTag, Registry<Structure> registry) {
+    private static HolderSet<Structure> getHolders(ResourceOrTagArgument.Result<Structure> resourceOrTag, Registry<Structure> registry) {
         throw new AssertionError();
     }
 
     @Inject(method = "locateStructure", at = @At("HEAD"), cancellable = true)
-    private static void polycore$locateStructure(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> name,
+    private static void polycore$locateStructure(CommandSourceStack source, ResourceOrTagArgument.Result<Structure> name,
             CallbackInfoReturnable<Integer> cir) {
         if (!AsyncLocate.active(Conflicts.Feature.LOCATE_COMMAND)) return;
         ServerLevel level = source.getLevel();
-        Optional<? extends HolderSet.ListBacked<Structure>> holders = getHolders(name, level.registryAccess().lookupOrThrow(Registries.STRUCTURE));
-        if (holders.isEmpty()) return; // vanilla throws its "invalid structure" error
-        HolderSet<Structure> target = holders.get();
+        HolderSet<Structure> target = getHolders(name, level.registryAccess().lookupOrThrow(Registries.STRUCTURE));
         BlockPos from = BlockPos.containing(source.getPosition());
         AsyncLocate.run(level.getServer(),
                 () -> level.getChunkSource().getGenerator().findNearestMapStructure(level, target, from, 100, false),

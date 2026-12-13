@@ -100,6 +100,13 @@ public final class PolyTests {
     public static void snapshotForRegularPlayer(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         helper.assertFalse(Permissions.canEdit(player), "A regular player must not be able to edit");
+        // 26.4 command checks only see a permission set: without one, only a host not open to LAN passes (not a dedicated server).
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean host = !server.isDedicatedServer() && !server.isPublished();
+        helper.assertTrue(Permissions.EDIT_COMMAND.test(() -> net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS) == host,
+                "Without permissions, /polycore edit commands are for the singleplayer host only");
+        helper.assertTrue(Permissions.EDIT_COMMAND.test(() -> net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS),
+                "Operators must be able to use /polycore edit commands");
         CompoundTag s = StatsSnapshot.build(player);
         helper.assertTrue(s.getBooleanOr("canView", false) == PolyConfig.get().allowNonOpView, "canView must follow the config");
         if (s.getBooleanOr("canView", false)) {
@@ -379,7 +386,7 @@ public final class PolyTests {
                 (found, took) -> biome.set(java.util.Objects.equals(pos(found), pos(vanillaBiome)) ? "ok"
                         : "found " + pos(found) + ", vanilla " + pos(vanillaBiome)));
         try {
-            int r = server.getCommands().getDispatcher().execute("locate structure #minecraft:village",
+            int r = execute(server, "locate structure #minecraft:village",
                     server.createCommandSourceStack().withSuppressedOutput().withPosition(net.minecraft.world.phys.Vec3.atCenterOf(from)));
             helper.assertTrue(r == 0, "The command must hand the search to the background (0), got " + r);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
@@ -405,6 +412,13 @@ public final class PolyTests {
      * The game test world (a flat desert) is made without structures, so every search finds nothing. i_locate, the
      * last batch, turns them on to compare real villages and strongholds, and leaves them on.
      */
+    /** CommandDispatcher.execute on the server's command tree (26.4 Commands no longer hands out its dispatcher). */
+    private static int execute(MinecraftServer server, String command, net.minecraft.commands.CommandSourceStack source)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return server.getCommands().parseBox().parse(command, net.minecraft.commands.ParseContext.of(source)).unpack()
+                .executeAll(source, (context, success, result) -> {});
+    }
+
     private static void withStructures(MinecraftServer server) {
         var s = server.getWorldGenSettings();
         if (!s.options().generateStructures()) ((com.polycore.mixin.MinecraftServerAccessor) server).polycore$setWorldGenSettings(
@@ -699,7 +713,7 @@ public final class PolyTests {
             var src = server.createCommandSourceStack().withSuppressedOutput();
             text.addAll(com.polycore.util.Conflicts.textSummary());
             try {
-                helper.assertTrue(server.getCommands().getDispatcher().execute("polycore conflicts", src) == 1, "/polycore conflicts runs");
+                helper.assertTrue(execute(server, "polycore conflicts", src) == 1, "/polycore conflicts runs");
             } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
                 throw new IllegalStateException(e);
             }
@@ -777,12 +791,11 @@ public final class PolyTests {
     private static void exceptionCommand(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var src = server.createCommandSourceStack().withSuppressedOutput();
-        var dispatcher = server.getCommands().getDispatcher();
         PolyConfig.Data cfg = PolyConfig.get();
         java.util.List<String> keepOff = cfg.conflictForcedOff, keepGuard = cfg.guardExclusions;
         java.util.function.ToIntFunction<String> run = cmd -> {
             try {
-                return dispatcher.execute(cmd, src);
+                return execute(server, cmd, src);
             } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
                 throw new IllegalStateException(cmd + ": " + e.getMessage(), e);
             }
