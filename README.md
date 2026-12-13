@@ -262,7 +262,8 @@ Minecraft range and the loader differ.
 
 | Minecraft range | NeoForge | Fabric | Forge | Java | Branch | Download |
 |---|---|---|---|---|---|---|
-| 26.3 | **available** | **available** | **available** | 25 | `main` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
+| 26.4 | **in progress** | **in progress** | **in progress** | 25 | `main` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
+| 26.3 | **available** | **available** | **available** | 25 | `mc/26.3` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.2 | **available** | **available** | **available** | 25 | `mc/26.2` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.1 – 26.1.2 | **available** | **available** | **available** | 25 | `mc/26.1.2` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 1.21.11 | **available** | **available** | **available** | 21 | `mc/1.21.11` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
