@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- **Fixed: block entities missing from the lag analysis on some servers.** Polycore timed each block entity in the
+  world's block entity loop; when another mod replaces that loop, no block entity was ever measured. Each block entity
+  is now timed in its own ticker, so the "Costliest block entities" list fills whatever the other mods change.
+
 ## 0.6.1
 
 - **Minecraft 26.4** (Java 25): NeoForge (26.4.0.25-beta or later), Fabric (requires Fabric API) and Forge

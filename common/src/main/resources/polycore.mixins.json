@@ -11,7 +11,7 @@
     "MinecraftServerMixin",
     "ServerLevelMixin",
     "ServerChunkCacheMixin",
-    "LevelMixin",
+    "BoundTickingBlockEntityMixin",
     "MobMixin",
     "BrainMixin",
     "ItemEntityMixin",
