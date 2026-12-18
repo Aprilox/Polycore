@@ -238,6 +238,10 @@ public final class PolyTests {
             helper.assertTrue(types.contains("minecraft:pig"), "Entity hook missing, types: " + types);
             helper.assertTrue(types.contains("minecraft:hopper"), "Block entity hook missing, types: " + types);
             helper.assertTrue(last.getList("top", 10).toString().contains("minecraft:hopper"), "Entities hid the hopper, top: " + last.get("top"));
+            // One hopper, one source: a second hook on the same block entity (the old Level loop wrap) would count it twice
+            long hoppers = last.getList("types", 10).stream().map(t -> (CompoundTag) t)
+                    .filter(t -> t.getString("type").equals("minecraft:hopper")).mapToLong(t -> t.getLong("count")).sum();
+            helper.assertTrue(hoppers == 1, "The hopper must be counted once, types: " + types);
             helper.assertTrue(sectionMs(last, "Entities") > 0, "Entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Block entities") > 0, "Block entity tick time not measured (ServerLevelMixin)");
             helper.assertTrue(sectionMs(last, "Chunk loading & saving") > 0, "Chunk tick time not measured (ServerLevelMixin)");
