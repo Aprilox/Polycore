@@ -2,6 +2,8 @@
 
 ## 0.6.2
 
+- **Minecraft 26.4.1** (Java 25): the 26.4 jar now covers 26.4 – 26.4.1, on NeoForge (26.4.0.25-beta or later;
+  26.4.1.1-beta tested on 26.4.1), Fabric (requires Fabric API) and Forge (67.0.4 or later; 68.0.0 tested on 26.4.1).
 - **Fixed: block entities missing from the lag analysis on some servers.** Polycore timed each block entity in the
   world's block entity loop; when another mod replaces that loop, no block entity was ever measured. Each block entity
   is now timed in its own ticker, so the "Costliest block entities" list fills whatever the other mods change.

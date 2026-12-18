@@ -11,8 +11,8 @@ Chunk generation is optimized first. Other parts of the game follow, as long as 
 
 | | |
 |---|---|
-| **Minecraft** | 26.4 on this branch; other versions: see [Versions and branches](#versions-and-branches) |
-| **Loader** | NeoForge (built with 26.4.0.25-beta), Fabric Loader 0.16.0+ with Fabric API, or Forge (built with 67.0.4) |
+| **Minecraft** | 26.4 – 26.4.1 on this branch; other versions: see [Versions and branches](#versions-and-branches) |
+| **Loader** | NeoForge 26.4.0.25-beta or later (built with 26.4.1.1-beta), Fabric Loader 0.16.0+ with Fabric API, or Forge 67.0.4 or later (built with 68.0.0) |
 | **Java** | 25 |
 | **Side** | Server side is enough for every optimization; on the client it adds the menu and HUD (see below). |
 | **Status** | Alpha, in active development |
@@ -213,8 +213,8 @@ CurseForge and Modrinth). To build them yourself you need a JDK 25.
 gradlew.bat build        Windows
 ```
 
-The mods are written to `neoforge/build/libs/polycore-neoforge-26.4-<version>.jar`, `fabric/build/libs/polycore-fabric-26.4-<version>.jar` and `forge/build/libs/polycore-forge-26.4-<version>.jar`, named after the range of Minecraft versions they
-support (Fabric needs Fabric API). Put the one for your loader in the `mods` folder of a 26.4 server (and client,
+The mods are written to `neoforge/build/libs/polycore-neoforge-26.4-26.4.1-<version>.jar`, `fabric/build/libs/polycore-fabric-26.4-26.4.1-<version>.jar` and `forge/build/libs/polycore-forge-26.4-26.4.1-<version>.jar`, named after the range of Minecraft versions they
+support (Fabric needs Fabric API). Put the one for your loader in the `mods` folder of a 26.4 or 26.4.1 server (and client,
 for the menu). If the build complains about `JAVA_HOME`, point it to a JDK 25 or clear it.
 
 Development runs: `:neoforge:runClient`, `:neoforge:runServer`, `:fabric:runClient`, `:fabric:runServer`,
@@ -255,14 +255,15 @@ range has its own branch, named after its newest version (`mc/<version>`; `main`
 named after its range, `polycore-<loader>-<first>-<last>-<version>.jar` (`polycore-<loader>-<mc>-<version>.jar` for a
 single version), and declares exactly the versions where a real server was tested and the world generation matched
 vanilla (`/polycore hash`, optimizations on and off). New features are made on `main` first, then carried to the
-range branches. Every published jar is the same Polycore version (0.6.1, from Minecraft 1.18.2 to 26.4); only the
+range branches. Every published jar is the same Polycore version (0.6.1, from Minecraft 1.18.2 to 26.4; 0.6.2 goes from 1.18.2 to 26.4.1); only the
 Minecraft range and the loader differ.
 
 **Available** means published, **in progress** built and tested but not published yet, **planned** not ported yet.
+26.4.1 comes with Polycore 0.6.2 (built and tested, not published yet); until then the 0.6.1 jar covers 26.4.
 
 | Minecraft range | NeoForge | Fabric | Forge | Java | Branch | Download |
 |---|---|---|---|---|---|---|
-| 26.4 | **available** | **available** | **available** | 25 | `main` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
+| 26.4 – 26.4.1 | **available** | **available** | **available** | 25 | `main` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.3 | **available** | **available** | **available** | 25 | `mc/26.3` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.2 | **available** | **available** | **available** | 25 | `mc/26.2` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
 | 26.1 – 26.1.2 | **available** | **available** | **available** | 25 | `mc/26.1.2` | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/polycore/files), [Modrinth](https://modrinth.com/mod/polycore/versions) |
