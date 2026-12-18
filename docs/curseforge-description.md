@@ -16,7 +16,7 @@ Measured on a 20-thread CPU, dedicated NeoForge 26.3 server: **100 → 150 chunk
 
 ## Find what lags your server
 
-The **lag analyzer** shows where every tick goes: entities, block entities, chunk loading and saving, mob spawning, redstone, network, other mods. A detailed analysis times every entity and block entity for 30 s and lists the costliest entities and the costliest block entities (machines, hoppers, furnaces...), in two lists, **with their coordinates** (operators can teleport to them in one click), plus the cost per type, per mod and per chunk. It also starts by itself when the server lags, and keeps a log of lag spikes.
+The **lag analyzer** shows where every tick goes: entities, block entities, chunk loading and saving, mob spawning, redstone, network, other mods. A detailed analysis times every entity and block entity for 30 s and lists the costliest entities and the costliest block entities (machines, hoppers, furnaces...), in two lists, **with their coordinates** (operators can teleport to them in one click), plus the cost per type, per mod and per chunk. Each block entity is timed in its own ticker, so modded machines show up even when another mod replaces the world's block entity loop. It also starts by itself when the server lags, and keeps a log of lag spikes.
 
 On a real 110+ mod Create server, it found that two decorative mobs from an animal mod were eating a third of every tick. Removing them took ticks from 47 ms down to 38 ms.
 
@@ -68,11 +68,11 @@ Proof that the world is unchanged: `/polycore hash` fingerprints the terrain. Sa
 
 ## Requirements
 
-Polycore runs on Minecraft **1.18.2 to 26.4**, with NeoForge, Fabric or Forge. Each file is for one loader and one range of Minecraft versions, both written in its name (`polycore-<loader>-<minecraft versions>-<version>.jar`): pick the one that matches your game.
+Polycore runs on Minecraft **1.18.2 to 26.4.1**, with NeoForge, Fabric or Forge. Each file is for one loader and one range of Minecraft versions, both written in its name (`polycore-<loader>-<minecraft versions>-<version>.jar`): pick the one that matches your game.
 
 | Minecraft | NeoForge | Fabric | Forge | Java |
 |---|---|---|---|---|
-| 26.4 | yes | yes | yes | 25 |
+| 26.4 – 26.4.1 | yes | yes | yes | 25 |
 | 26.3 | yes | yes | yes | 25 |
 | 26.2 | yes | yes | yes | 25 |
 | 26.1 – 26.1.2 | yes | yes | yes | 25 |

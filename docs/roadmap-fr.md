@@ -91,14 +91,17 @@ Publiée en une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.
 
 Les fichiers 0.5.0, 0.5.1 et 0.6.0 restent en ligne.
 
-## Étape 7 : Polycore 0.6.2 (en cours)
+## Étape 7 : Polycore 0.6.2 (construite et testée, publication à venir)
+
+Une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.2 → 26.4.1) :
 
 1. **Block entities de nouveau mesurées partout** : chaque block entity est chronométrée dans son propre ticker
    (`LevelChunk$BoundTickingBlockEntity`) et plus dans la boucle du monde, qu'un autre mod peut remplacer.
    La liste « Costliest block entities » se remplit quels que soient les autres mods.
-2. **Minecraft 26.4.1** sur `main` (NeoForge, Fabric et Forge), 26.4 gardée si elle passe encore les tests.
+2. **Minecraft 26.4.1** sur `main` (NeoForge, Fabric et Forge) : le jar de 26.4 couvre désormais 26.4 – 26.4.1
+   (testé sur les deux versions).
 
-Une seule passe de publication à la fin ; les fichiers 0.5.0 à 0.6.1 restent en ligne.
+Les fichiers 0.5.0 à 0.6.1 restent en ligne.
 
 ## Plus tard
 
