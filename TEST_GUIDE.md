@@ -1,6 +1,6 @@
-# Guide de test — Polycore 0.6.1
+# Guide de test — Polycore 0.6.2
 
-Polycore 0.6.1 existe pour Minecraft 1.18.2 → 26.4, sur NeoForge, Fabric et Forge : 47 jars, un par loader et par
+Polycore 0.6.2 existe pour Minecraft 1.18.2 → 26.4.1, sur NeoForge, Fabric et Forge : 47 jars, un par loader et par
 plage de versions. Le tableau jar → versions est dans `deliverable/README.md`, les jars eux-mêmes dans
 `deliverable/` (ou sur CurseForge / Modrinth).
 
@@ -82,7 +82,8 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       (ex. 300 cochons), lancer l'analyse détaillée (menu *Lag analyzer* › Compute, ou `/polycore lag analyze 30`) →
       la page montre deux listes, « Costliest entities » et « Costliest block entities » : les entonnoirs sont dans
       la seconde même quand les cochons coûtent bien plus ; chaque ligne a sa position et un bouton de téléportation
-      (opérateur) ; le rapport de `polycore-reports/` a les deux sections.
+      (opérateur) ; le rapport de `polycore-reports/` (section *Costliest sources*) liste les deux, chaque ligne
+      marquée `entity` ou `block entity`.
 - [ ] **Block entities moddées dans l'analyse de lag (0.6.2)** : pack Forge 1.20.1 avec Create (ou un autre mod à
       machines), quelques machines **en marche** (ex. ventilateurs Create alimentés par un moteur) à côté d'entonnoirs,
       Analyze now → « Costliest block entities » liste les machines moddées (`create:encased_fan`…) avec les entonnoirs,
@@ -98,13 +99,14 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       aucun crash. Même essai avec un mod qui change `/locate` ou le placement des structures.
 - [ ] **Licence (0.6.1)** : page *About* du menu → la licence Polycore (modpacks et server packs autorisés avec crédit
       et lien vers le GitHub), et non plus « MIT ».
-- [ ] **Minecraft 26.4 (0.6.1)** : serveur et client NeoForge, Fabric et Forge 26.4 avec le jar `-26.4-` : démarrage,
-      menu K, `/polycore hash`. En solo sans triches, `/polycore` marche tant que le monde n'est pas ouvert au LAN.
+- [ ] **Minecraft 26.4 et 26.4.1 (0.6.1, 0.6.2)** : serveur et client NeoForge, Fabric et Forge 26.4 **et** 26.4.1
+      avec le même jar `-26.4-26.4.1-` : démarrage, menu K, `/polycore hash`, analyse de lag (trémies dans « Costliest
+      block entities »). En solo sans triches, `/polycore` marche tant que le monde n'est pas ouvert au LAN.
 - [ ] **Jars élargis le 2026-11-10** (versions ajoutées par un contournement de loader, à essayer en priorité) :
       Forge 1.19 (MixinExtras fusionné, jar 1.19–1.19.2), Forge 1.20.3 (jar 1.20.2–1.20.4), Forge 1.21 (jar 1.21–1.21.1),
       Forge 1.21.6 et 1.21.7 (HUD dans la couche du chat, jar 1.21.6–1.21.8), Forge 1.21.9 (`/stop` s'arrête bien, jar
       1.21.9–1.21.10), NeoForge 1.21.6 (réseau du menu, jar 1.21.6–1.21.8), NeoForge 1.20.2 et 1.20.3 (nouveau jar
-      `polycore-neoforge-1.20.2-1.20.3-0.6.1.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
+      `polycore-neoforge-1.20.2-1.20.3-0.6.2.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
 - [ ] **Mauvaise version** : un jar posé sur une version hors de sa plage est refusé proprement par le loader
       (message clair, pas de crash au milieu du jeu).
 - [ ] **Fabric sans Fabric API** : le loader refuse de démarrer et nomme la dépendance manquante.
