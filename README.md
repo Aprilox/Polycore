@@ -255,11 +255,10 @@ range has its own branch, named after its newest version (`mc/<version>`; `main`
 named after its range, `polycore-<loader>-<first>-<last>-<version>.jar` (`polycore-<loader>-<mc>-<version>.jar` for a
 single version), and declares exactly the versions where a real server was tested and the world generation matched
 vanilla (`/polycore hash`, optimizations on and off). New features are made on `main` first, then carried to the
-range branches. Every published jar is the same Polycore version (0.6.1, from Minecraft 1.18.2 to 26.4; 0.6.2 goes from 1.18.2 to 26.4.1); only the
+range branches. Every published jar is the same Polycore version (0.6.2, from Minecraft 1.18.2 to 26.4.1); only the
 Minecraft range and the loader differ.
 
 **Available** means published, **in progress** built and tested but not published yet, **planned** not ported yet.
-26.4.1 comes with Polycore 0.6.2 (built and tested, not published yet); until then the 0.6.1 jar covers 26.4.
 
 | Minecraft range | NeoForge | Fabric | Forge | Java | Branch | Download |
 |---|---|---|---|---|---|---|
