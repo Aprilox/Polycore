@@ -83,6 +83,10 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       la page montre deux listes, « Costliest entities » et « Costliest block entities » : les entonnoirs sont dans
       la seconde même quand les cochons coûtent bien plus ; chaque ligne a sa position et un bouton de téléportation
       (opérateur) ; le rapport de `polycore-reports/` a les deux sections.
+- [ ] **Block entities moddées dans l'analyse de lag (0.6.2)** : pack Forge 1.20.1 avec Create (ou un autre mod à
+      machines), quelques machines **en marche** (ex. ventilateurs Create alimentés par un moteur) à côté d'entonnoirs,
+      Analyze now → « Costliest block entities » liste les machines moddées (`create:encased_fan`…) avec les entonnoirs,
+      chacune une seule fois à sa position. Les machines à l'arrêt coûtent presque rien et peuvent rester hors du top 10.
 - [ ] **Recherche de structures sans gel (0.6.1)** : dans un monde normal (idéalement un pack moddé avec des structures
       moddées), `/locate structure minecraft:village_plains`, puis `/locate biome` d'un biome lointain ou absent, une
       carte achetée à un cartographe, un œil de l'Ender lancé, un dauphin nourri → le serveur ne gèle pas pendant la
