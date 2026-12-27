@@ -2,6 +2,8 @@ package com.polycore.mixin;
 
 import com.polycore.locate.AsyncLocate;
 import com.polycore.util.Conflicts;
+import java.time.Duration;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -49,7 +51,7 @@ abstract class ExplorationMapFunctionMixin {
         TagKey<Structure> target = destination;
         int radius = searchRadius;
         boolean skip = skipKnownStructures;
-        AsyncLocate.run(level.getServer(), () -> level.findNearestMapStructure(target, from, radius, skip), (found, took) -> {
+        BiConsumer<BlockPos, Duration> done = (found, took) -> {
             if (found == null) {
                 map.setCount(0);
             } else {
@@ -61,7 +63,10 @@ abstract class ExplorationMapFunctionMixin {
             // The chest may have been saved before its map was filled: save it again.
             LevelChunk chunk = level.getChunkSource().getChunkNow(from.getX() >> 4, from.getZ() >> 4);
             if (chunk != null) chunk.setUnsaved(true);
-        });
+        };
+        // World closed before the end: as if nothing was found, rather than a map (or a paid trade) blank for good.
+        AsyncLocate.run(level.getServer(), () -> level.findNearestMapStructure(target, from, radius, skip), done,
+                () -> done.accept(null, Duration.ZERO));
         cir.setReturnValue(map);
     }
 }
