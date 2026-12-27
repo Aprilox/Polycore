@@ -2,7 +2,9 @@ package com.polycore.mixin;
 
 import com.polycore.locate.AsyncLocate;
 import com.polycore.util.Conflicts;
+import java.time.Duration;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -52,7 +54,7 @@ abstract class VillagerTradesTreasureMapMixin {
         map.set(DataComponents.ITEM_NAME, Component.translatable(displayName));
         MerchantOffer offer = new MerchantOffer(new ItemCost(Items.EMERALD, emeraldCost), Optional.of(new ItemCost(Items.COMPASS)), map, maxUses, villagerXp, 0.2F);
         TagKey<Structure> target = destination;
-        AsyncLocate.run(level.getServer(), () -> level.findNearestMapStructure(target, from, 100, true), (found, took) -> {
+        BiConsumer<BlockPos, Duration> done = (found, took) -> {
             if (found == null) {
                 // shortcut: vanilla would have drawn another trade in that slot; the cartographer has one trade less.
                 if (trader instanceof AbstractVillager merchant) merchant.getOffers().remove(offer);
@@ -63,7 +65,10 @@ abstract class VillagerTradesTreasureMapMixin {
                 MapItemSavedData.addTargetDecoration(map, found, "+", destinationType);
                 AsyncLocate.filled(id, map.get(DataComponents.MAP_DECORATIONS));
             }
-        });
+        };
+        // World closed before the end: as if nothing was found, rather than a map (or a paid trade) blank for good.
+        AsyncLocate.run(level.getServer(), () -> level.findNearestMapStructure(target, from, 100, true), done,
+                () -> done.accept(null, Duration.ZERO));
         cir.setReturnValue(offer);
     }
 }

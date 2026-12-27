@@ -83,6 +83,11 @@ public final class PolycoreGameTests {
     }
 
     @GameTest(structure = "polycore:empty", environment = "polycore:i_locate", maxTicks = 6000)
+    public void structureCheckSharedByTwoThreads(GameTestHelper helper) {
+        PolyTests.structureCheckSharedByTwoThreads(helper);
+    }
+
+    @GameTest(structure = "polycore:empty", environment = "polycore:i_locate", maxTicks = 6000)
     public void explorationMapsMatchVanilla(GameTestHelper helper) {
         PolyTests.explorationMapsMatchVanilla(helper);
     }
@@ -95,5 +100,10 @@ public final class PolycoreGameTests {
     @GameTest(structure = "polycore:empty", environment = "polycore:i_locate", maxTicks = 6000)
     public void dolphinSearchMatchesVanilla(GameTestHelper helper) {
         PolyTests.dolphinSearchMatchesVanilla(helper);
+    }
+
+    @GameTest(structure = "polycore:empty", environment = "polycore:j_locate_stop", maxTicks = 6000)
+    public void locateSearchesStopWithServer(GameTestHelper helper) {
+        PolyTests.locateSearchesStopWithServer(helper);
     }
 }
