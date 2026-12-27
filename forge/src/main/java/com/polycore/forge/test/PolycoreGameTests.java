@@ -34,9 +34,11 @@ public final class PolycoreGameTests {
         FUNCTIONS.register("fastaquifersmatchvanilla", () -> PolyTests::fastAquifersMatchVanilla);
         FUNCTIONS.register("conflictsseeothermodsonly", () -> PolyTests::conflictsSeeOtherModsOnly);
         FUNCTIONS.register("locatesearchesoffthread", () -> PolyTests::locateSearchesOffThread);
+        FUNCTIONS.register("structurechecksharedbytwothreads", () -> PolyTests::structureCheckSharedByTwoThreads);
         FUNCTIONS.register("explorationmapsmatchvanilla", () -> PolyTests::explorationMapsMatchVanilla);
         FUNCTIONS.register("endereyematchesvanilla", () -> PolyTests::enderEyeMatchesVanilla);
         FUNCTIONS.register("dolphinsearchmatchesvanilla", () -> PolyTests::dolphinSearchMatchesVanilla);
+        FUNCTIONS.register("locatesearchesstopwithserver", () -> PolyTests::locateSearchesStopWithServer);
         FUNCTIONS.register(modBus);
     }
 }
