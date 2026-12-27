@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.3
+
+- **Fixed: the server could freeze for good during a structure search.** With the background structure search on
+  (`asyncLocateEnabled`, the default since 0.6.1), the search and the server thread wrote to the same vanilla tables
+  (`StructureCheck`) at once, which could corrupt them and leave the server thread in an endless loop. These tables now
+  accept both threads. Every Minecraft version was affected; updating is recommended.
+
 ## 0.6.2
 
 - **Minecraft 26.4.1** (Java 25): the 26.4 jar now covers 26.4 – 26.4.1, on NeoForge (26.4.0.25-beta or later;

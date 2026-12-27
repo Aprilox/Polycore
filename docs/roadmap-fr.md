@@ -91,7 +91,7 @@ Publiée en une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.
 
 Les fichiers 0.5.0, 0.5.1 et 0.6.0 restent en ligne.
 
-## Étape 7 : Polycore 0.6.2 (construite et testée, publication à venir)
+## Étape 7 : Polycore 0.6.2 (publiée le 18 décembre 2026)
 
 Une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.2 → 26.4.1) :
 
@@ -102,6 +102,15 @@ Une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.2 → 26.4.1
    (testé sur les deux versions).
 
 Les fichiers 0.5.0 à 0.6.1 restent en ligne.
+
+## Étape 8 : Polycore 0.6.3 (en cours)
+
+Correctif pour toutes les versions (Minecraft 1.18.2 → 26.4.1, NeoForge, Fabric et Forge) :
+
+1. **Gel définitif du serveur pendant une recherche de structure** : la recherche en arrière-plan et le thread
+   serveur écrivaient en même temps dans les mêmes tables de Minecraft (`StructureCheck`), qui n'est pas prévu pour
+   ça. Ces tables acceptent maintenant les deux. En attendant la 0.6.3 : `"asyncLocateEnabled": false` dans
+   `config/polycore.json`.
 
 ## Plus tard
 

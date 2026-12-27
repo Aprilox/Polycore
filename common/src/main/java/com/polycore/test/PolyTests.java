@@ -405,6 +405,39 @@ public final class PolyTests {
         });
     }
 
+    /**
+     * A background search and the server thread write to the same structure check at once: every entry must be kept.
+     * On vanilla's plain tables, entries get lost or the server thread loops forever.
+     */
+    public static void structureCheckSharedByTwoThreads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.structureManager();
+        var structure = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).iterator().next();
+        var placement = new net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement(
+                1, 0, net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType.LINEAR, 0);
+        var pieces = new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(java.util.List.of(
+                new net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece(net.minecraft.util.RandomSource.create(0), 0, 0)));
+        int chunks = 100_000;
+        int far = 1_000_000; // chunks no other test reaches
+        java.util.function.IntConsumer fill = z -> {
+            for (int x = 0; x < chunks; x++) {
+                manager.addReference(new net.minecraft.world.level.levelgen.structure.StructureStart(structure,
+                        new net.minecraft.world.level.ChunkPos(far + x, z), 0, pieces));
+            }
+        };
+        var background = java.util.concurrent.CompletableFuture.runAsync(() -> fill.accept(1));
+        fill.accept(0);
+        background.orTimeout(30, java.util.concurrent.TimeUnit.SECONDS).join();
+        for (int z = 0; z < 2; z++) {
+            for (int x = 0; x < chunks; x++) {
+                var found = manager.checkStructurePresence(new net.minecraft.world.level.ChunkPos(far + x, z), structure, placement, false);
+                helper.assertTrue(found == net.minecraft.world.level.levelgen.structure.StructureCheckResult.START_PRESENT,
+                        "Structure lost at chunk " + x + " of thread " + z + ": " + found);
+            }
+        }
+        helper.succeed();
+    }
+
     private static Object pos(com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, ?> p) {
         return p == null ? null : p.getFirst();
     }
