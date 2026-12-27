@@ -7,10 +7,12 @@ import com.polycore.util.Conflicts;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
@@ -24,12 +26,13 @@ import net.minecraft.world.level.saveddata.maps.MapId;
  * it), so the result and the world are the same, but the server keeps ticking while the search goes on.
  */
 public final class AsyncLocate {
-    /** One thread: searches queue up instead of competing with the server thread for the cores. */
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "Polycore Locate");
-        t.setDaemon(true);
-        return t;
-    });
+    /**
+     * One thread per server: searches queue up instead of competing with the server thread for the cores. Server thread
+     * only; null until a server's first search.
+     */
+    private static ExecutorService executor;
+    /** On a search thread: whether the server of the running search is stopping. */
+    private static final ThreadLocal<BooleanSupplier> ABANDONED = new ThreadLocal<>();
 
     private AsyncLocate() {}
 
@@ -82,6 +85,24 @@ public final class AsyncLocate {
         if (d != null) map.set(DataComponents.MAP_DECORATIONS, d);
     }
 
+    /**
+     * The server is stopping: its searches are dropped, the next server gets its own thread and no map target is kept
+     * (map ids start over in each world). Never shutdownNow(): an interrupt can close the jar a search is reading.
+     * shortcut: a chunk request already waiting when the levels close is never answered, its thread then keeps the old
+     * world in memory; ending it would take a hook in ServerChunkCache.getChunk.
+     */
+    public static void stop() {
+        if (executor != null) executor.shutdown();
+        executor = null;
+        FILLED.clear();
+    }
+
+    /** Ends a search whose server is stopping, before it asks for a chunk nobody will load (StructureCheckMixin). */
+    public static void endIfAbandoned() {
+        BooleanSupplier abandoned = ABANDONED.get();
+        if (abandoned != null && abandoned.getAsBoolean()) throw new CancellationException("server stopping");
+    }
+
     /** Why there is no core to spare for it, or null. */
     public static String fewCoresReason() {
         return PolyConfig.cores() < 2 ? "single core: no spare core for background searches" : null;
@@ -90,17 +111,30 @@ public final class AsyncLocate {
     /**
      * Runs the search in the background, then hands its result (null = nothing found) and its duration to done on the
      * server thread. If the search throws there, it is logged and run again the vanilla way on the server thread.
+     * Once the server is stopping, nothing is searched nor handed back.
      */
     public static <R> void run(MinecraftServer server, Supplier<R> search, BiConsumer<R, Duration> done) {
         Optimization.ASYNC_LOCATE.markHookSeen();
-        EXECUTOR.execute(() -> {
+        if (!server.isRunning()) return;
+        if (executor == null) {
+            executor = Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "Polycore Locate");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        ExecutorService thread = executor;
+        thread.execute(() -> {
+            if (abandoned(server, thread)) return;
+            ABANDONED.set(() -> abandoned(server, thread));
             long t0 = System.nanoTime();
             R result;
             try {
                 result = search.get();
             } catch (Throwable t) {
+                if (abandoned(server, thread)) return; // cut short by the server stopping
                 Polycore.LOGGER.warn("[Polycore] Background search failed, running it on the server thread instead", t);
-                server.execute(() -> {
+                handBack(server, thread, () -> {
                     long t1 = System.nanoTime();
                     R r = search.get();
                     done.accept(r, Duration.ofNanos(System.nanoTime() - t1));
@@ -109,7 +143,18 @@ public final class AsyncLocate {
             }
             SEARCHES.incrementAndGet();
             Duration took = Duration.ofNanos(System.nanoTime() - t0);
-            server.execute(() -> done.accept(result, took));
+            handBack(server, thread, () -> done.accept(result, took));
+        });
+    }
+
+    private static boolean abandoned(MinecraftServer server, ExecutorService thread) {
+        return thread.isShutdown() || !server.isRunning();
+    }
+
+    /** Checked inside the task: a stopped server runs execute() at once, on the calling thread. */
+    private static void handBack(MinecraftServer server, ExecutorService thread, Runnable task) {
+        server.execute(() -> {
+            if (!abandoned(server, thread)) task.run();
         });
     }
 }

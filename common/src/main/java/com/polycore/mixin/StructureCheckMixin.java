@@ -1,5 +1,6 @@
 package com.polycore.mixin;
 
+import com.polycore.locate.AsyncLocate;
 import com.polycore.locate.StructureCheckTables;
 import it.unimi.dsi.fastutil.longs.Long2BooleanMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -9,6 +10,7 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.Map;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
+import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -16,6 +18,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Background structure searches (locate/AsyncLocate) share the world's structure check with the server thread: its
@@ -32,5 +35,11 @@ abstract class StructureCheckMixin {
         loadedChunks = StructureCheckTables.starts();
         featureChecks = StructureCheckTables.featureChecks();
         chunksWithoutStartsInStorage = LongSets.synchronize(chunksWithoutStartsInStorage);
+    }
+
+    /** Called for each place a search looks at. */
+    @Inject(method = "checkStart", at = @At("HEAD"))
+    private void polycore$endAbandonedSearch(CallbackInfoReturnable<StructureCheckResult> cir) {
+        AsyncLocate.endIfAbandoned();
     }
 }

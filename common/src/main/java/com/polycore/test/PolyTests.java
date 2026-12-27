@@ -406,6 +406,65 @@ public final class PolyTests {
     }
 
     /**
+     * A search still running when its server stops may wait forever for a chunk nobody serves: it is abandoned, the next
+     * search runs, the abandoned one looks no further, hands nothing back, and no map target is kept. Runs alone in its
+     * batch, as it stops the search thread the other tests use.
+     */
+    public static void locateSearchesStopWithServer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var structure = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).iterator().next();
+        var placement = new net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement(
+                1, 0, net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType.LINEAR, 0);
+        // Stands for that chunk request.
+        var chunk = new java.util.concurrent.CompletableFuture<String>();
+        var stuck = new java.util.concurrent.atomic.AtomicReference<Thread>();
+        var ended = new java.util.concurrent.atomic.AtomicBoolean();
+        var late = new java.util.concurrent.atomic.AtomicBoolean();
+        var next = new java.util.concurrent.atomic.AtomicBoolean();
+        var id = new net.minecraft.world.level.saveddata.maps.MapId(Integer.MAX_VALUE); // no real map has it
+        ItemStack original = new ItemStack(Items.FILLED_MAP);
+        net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(original, BlockPos.ZERO, "+",
+                net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
+        com.polycore.locate.AsyncLocate.filled(id, original.get(DataComponents.MAP_DECORATIONS));
+        com.polycore.locate.AsyncLocate.run(server, () -> {
+            stuck.set(Thread.currentThread());
+            String found = chunk.join();
+            try {
+                level.structureManager().checkStructurePresence(net.minecraft.world.level.ChunkPos.ZERO, structure, placement, false);
+            } catch (java.util.concurrent.CancellationException e) {
+                ended.set(true);
+            }
+            return found;
+        }, (found, took) -> late.set(true));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(stuck.get() != null, "The first search has not started"))
+                .thenExecute(() -> {
+                    helper.assertTrue(com.polycore.locate.AsyncLocate.hasTarget(carriedMap(id)), "A copy must get its target");
+                    com.polycore.locate.AsyncLocate.stop();
+                    helper.assertFalse(com.polycore.locate.AsyncLocate.hasTarget(carriedMap(id)), "A map target was kept");
+                    com.polycore.locate.AsyncLocate.run(server, () -> "found", (found, took) -> next.set(true));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(next.get(), "The next search waits behind the abandoned one"))
+                .thenExecute(() -> chunk.complete("too late"))
+                .thenWaitUntil(() -> helper.assertFalse(stuck.get().isAlive(), "The abandoned search has not ended"))
+                // Its thread is gone, so anything it handed to the server is queued: a few ticks run it.
+                .thenExecuteAfter(10, () -> {
+                    helper.assertTrue(ended.get(), "The abandoned search went on looking");
+                    helper.assertFalse(late.get(), "The abandoned search handed back its result");
+                })
+                .thenSucceed();
+    }
+
+    /** A map with this id and no target, once carried. */
+    private static ItemStack carriedMap(net.minecraft.world.level.saveddata.maps.MapId id) {
+        ItemStack map = new ItemStack(Items.FILLED_MAP);
+        map.set(DataComponents.MAP_ID, id);
+        com.polycore.locate.AsyncLocate.patchCopy(map);
+        return map;
+    }
+
+    /**
      * A background search and the server thread write to the same structure check at once: every entry must be kept.
      * On vanilla's plain tables, entries get lost or the server thread loops forever.
      */

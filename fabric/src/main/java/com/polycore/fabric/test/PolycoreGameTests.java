@@ -101,4 +101,9 @@ public final class PolycoreGameTests {
     public void dolphinSearchMatchesVanilla(GameTestHelper helper) {
         PolyTests.dolphinSearchMatchesVanilla(helper);
     }
+
+    @GameTest(structure = "polycore:empty", environment = "polycore:j_locate_stop", maxTicks = 6000)
+    public void locateSearchesStopWithServer(GameTestHelper helper) {
+        PolyTests.locateSearchesStopWithServer(helper);
+    }
 }

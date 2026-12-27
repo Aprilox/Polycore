@@ -96,6 +96,7 @@ public final class Polycore {
         LagCapture.reset();
         LagMonitor.reset();
         com.polycore.pregen.ParityHash.clear();
+        com.polycore.locate.AsyncLocate.stop();
         TpsGuard.reset(server);
         NEXT_TICK.clear();
     }

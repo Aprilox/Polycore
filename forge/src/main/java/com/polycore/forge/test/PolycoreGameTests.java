@@ -38,6 +38,7 @@ public final class PolycoreGameTests {
         FUNCTIONS.register("explorationmapsmatchvanilla", () -> PolyTests::explorationMapsMatchVanilla);
         FUNCTIONS.register("endereyematchesvanilla", () -> PolyTests::enderEyeMatchesVanilla);
         FUNCTIONS.register("dolphinsearchmatchesvanilla", () -> PolyTests::dolphinSearchMatchesVanilla);
+        FUNCTIONS.register("locatesearchesstopwithserver", () -> PolyTests::locateSearchesStopWithServer);
         FUNCTIONS.register(modBus);
     }
 }
