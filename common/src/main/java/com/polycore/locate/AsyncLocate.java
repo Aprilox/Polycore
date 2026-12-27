@@ -5,7 +5,9 @@ import com.polycore.config.PolyConfig;
 import com.polycore.optim.Optimization;
 import com.polycore.util.Conflicts;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
@@ -33,6 +35,9 @@ public final class AsyncLocate {
     private static ExecutorService executor;
     /** On a search thread: whether the server of the running search is stopping. */
     private static final ThreadLocal<BooleanSupplier> ABANDONED = new ThreadLocal<>();
+
+    /** What a search not handed back yet leaves to undo if the server stops. Server thread only. */
+    private static final List<Runnable> UNDO = new ArrayList<>();
 
     private AsyncLocate() {}
 
@@ -86,8 +91,9 @@ public final class AsyncLocate {
     }
 
     /**
-     * The server is stopping: its searches are dropped, the next server gets its own thread and no map target is kept
-     * (map ids start over in each world). Never shutdownNow(): an interrupt can close the jar a search is reading.
+     * The server is stopping, not saved yet: its searches are dropped and undone, the next server gets its own thread
+     * and no map target is kept (map ids start over in each world). Never shutdownNow(): an interrupt can close the jar
+     * a search is reading.
      * shortcut: a chunk request already waiting when the levels close is never answered, its thread then keeps the old
      * world in memory; ending it would take a hook in ServerChunkCache.getChunk.
      */
@@ -95,6 +101,9 @@ public final class AsyncLocate {
         if (executor != null) executor.shutdown();
         executor = null;
         FILLED.clear();
+        List<Runnable> undo = List.copyOf(UNDO);
+        UNDO.clear();
+        undo.forEach(Runnable::run);
     }
 
     /** Ends a search whose server is stopping, before it asks for a chunk nobody will load (StructureCheckMixin). */
@@ -114,6 +123,11 @@ public final class AsyncLocate {
      * Once the server is stopping, nothing is searched nor handed back.
      */
     public static <R> void run(MinecraftServer server, Supplier<R> search, BiConsumer<R, Duration> done) {
+        run(server, search, done, () -> {});
+    }
+
+    /** Same, with what to do on the server thread instead of done if the server stops first. */
+    public static <R> void run(MinecraftServer server, Supplier<R> search, BiConsumer<R, Duration> done, Runnable onStop) {
         Optimization.ASYNC_LOCATE.markHookSeen();
         if (!server.isRunning()) return;
         if (executor == null) {
@@ -124,6 +138,7 @@ public final class AsyncLocate {
             });
         }
         ExecutorService thread = executor;
+        UNDO.add(onStop);
         thread.execute(() -> {
             if (abandoned(server, thread)) return;
             ABANDONED.set(() -> abandoned(server, thread));
@@ -134,7 +149,7 @@ public final class AsyncLocate {
             } catch (Throwable t) {
                 if (abandoned(server, thread)) return; // cut short by the server stopping
                 Polycore.LOGGER.warn("[Polycore] Background search failed, running it on the server thread instead", t);
-                handBack(server, thread, () -> {
+                handBack(server, thread, onStop, () -> {
                     long t1 = System.nanoTime();
                     R r = search.get();
                     done.accept(r, Duration.ofNanos(System.nanoTime() - t1));
@@ -143,18 +158,21 @@ public final class AsyncLocate {
             }
             SEARCHES.incrementAndGet();
             Duration took = Duration.ofNanos(System.nanoTime() - t0);
-            handBack(server, thread, () -> done.accept(result, took));
+            handBack(server, thread, onStop, () -> done.accept(result, took));
         });
     }
 
+    /** isStopped: a server that crashes is still "running" while it saves, and NeoForge then sends no stopping event. */
     private static boolean abandoned(MinecraftServer server, ExecutorService thread) {
-        return thread.isShutdown() || !server.isRunning();
+        return thread.isShutdown() || !server.isRunning() || server.isStopped();
     }
 
     /** Checked inside the task: a stopped server runs execute() at once, on the calling thread. */
-    private static void handBack(MinecraftServer server, ExecutorService thread, Runnable task) {
+    private static void handBack(MinecraftServer server, ExecutorService thread, Runnable onStop, Runnable task) {
         server.execute(() -> {
-            if (!abandoned(server, thread)) task.run();
+            if (abandoned(server, thread)) return;
+            UNDO.remove(onStop);
+            task.run();
         });
     }
 }

@@ -411,6 +411,7 @@ public final class PolyTests {
         var stuck = new java.util.concurrent.atomic.AtomicReference<Thread>();
         var ended = new java.util.concurrent.atomic.AtomicBoolean();
         var late = new java.util.concurrent.atomic.AtomicBoolean();
+        var undone = new java.util.concurrent.atomic.AtomicInteger();
         var next = new java.util.concurrent.atomic.AtomicBoolean();
         var id = new net.minecraft.world.level.saveddata.maps.MapId(Integer.MAX_VALUE); // no real map has it
         ItemStack original = new ItemStack(Items.FILLED_MAP);
@@ -426,14 +427,16 @@ public final class PolyTests {
                 ended.set(true);
             }
             return found;
-        }, (found, took) -> late.set(true));
+        }, (found, took) -> late.set(true), undone::incrementAndGet);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(stuck.get() != null, "The first search has not started"))
                 .thenExecute(() -> {
                     helper.assertTrue(com.polycore.locate.AsyncLocate.hasTarget(carriedMap(id)), "A copy must get its target");
                     com.polycore.locate.AsyncLocate.stop();
+                    helper.assertTrue(undone.get() == 1, "The dropped search was not undone");
                     helper.assertFalse(com.polycore.locate.AsyncLocate.hasTarget(carriedMap(id)), "A map target was kept");
-                    com.polycore.locate.AsyncLocate.run(server, () -> "found", (found, took) -> next.set(true));
+                    com.polycore.locate.AsyncLocate.run(server, () -> "found", (found, took) -> next.set(true),
+                            () -> undone.addAndGet(10));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(next.get(), "The next search waits behind the abandoned one"))
                 .thenExecute(() -> chunk.complete("too late"))
@@ -442,8 +445,24 @@ public final class PolyTests {
                 .thenExecuteAfter(10, () -> {
                     helper.assertTrue(ended.get(), "The abandoned search went on looking");
                     helper.assertFalse(late.get(), "The abandoned search handed back its result");
+                    com.polycore.locate.AsyncLocate.stop();
+                    helper.assertTrue(undone.get() == 1, "A search was undone twice, or after its result");
+                    droppedMapGoesAway(helper);
                 })
                 .thenSucceed();
+    }
+
+    /** A treasure map still searched when the server stops goes away, as when nothing is found: no map stays blank for good. */
+    private static void droppedMapGoesAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var function = net.minecraft.world.level.storage.loot.functions.ExplorationMapFunction.makeExplorationMap()
+                .setDestination(net.minecraft.tags.StructureTags.VILLAGE).setSkipKnownStructures(false).build();
+        var chest = new LootContext.Builder(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(FAR))
+                .create(LootContextParamSets.CHEST)).create(java.util.Optional.empty());
+        ItemStack map = function.apply(new ItemStack(Items.MAP), chest);
+        helper.assertTrue(map.has(DataComponents.MAP_ID), "The map must get its id at once");
+        com.polycore.locate.AsyncLocate.stop();
+        helper.assertTrue(map.isEmpty(), "A map whose search was dropped stays blank");
     }
 
     /** A map with this id and no target, once carried. */
