@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3
+
+- **Fixed: the server could freeze for good during a structure search.** With the background structure search on
+  (`asyncLocateEnabled`, the default since 0.6.1), the search and the server thread wrote to the same vanilla tables
+  (`StructureCheck`) at once, which could corrupt them and leave the server thread in an endless loop. These tables now
+  accept both threads. Every Minecraft version was affected; updating is recommended.
+- **Fixed: quitting a world during a search could stop all later searches.** Leaving a singleplayer world while a
+  background search was running could leave the search thread waiting forever for the closed world: in the next world,
+  `/locate`, treasure maps, eyes of ender and dolphins got no answer until the game was restarted. Each world now has
+  its own search thread and nothing is handed to a world that is closing (a treasure map still being searched is then
+  removed, as when no structure is found; a copy already taken from its chest or bought stays blank). Map targets also
+  no longer carry over to another world, where the same map numbers are used.
+
 ## 0.6.2
 
 - **Fixed: block entities missing from the lag analysis on some servers.** Polycore timed each block entity in the
