@@ -16,7 +16,7 @@ import java.util.function.LongPredicate;
 /**
  * Thread-safe tables for vanilla's StructureCheck. A background search reads and fills them while the server thread
  * stores the structures of each chunk it loads: vanilla's plain tables get corrupted, up to an endless loop on the
- * server thread. No lock is held while a structure is computed, so the server thread never waits for a search.
+ * server thread. Loading a chunk never waits for a search: the lock held while a structure is computed is for searches only.
  */
 public final class StructureCheckTables {
     private StructureCheckTables() {}
