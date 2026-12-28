@@ -1,6 +1,6 @@
-# Guide de test — Polycore 0.6.2
+# Guide de test — Polycore 0.6.3
 
-Polycore 0.6.2 existe pour Minecraft 1.18.2 → 26.4.1, sur NeoForge, Fabric et Forge : 47 jars, un par loader et par
+Polycore 0.6.3 existe pour Minecraft 1.18.2 → 26.4.1, sur NeoForge, Fabric et Forge : 47 jars, un par loader et par
 plage de versions. Le tableau jar → versions est dans `deliverable/README.md`, les jars eux-mêmes dans
 `deliverable/` (ou sur CurseForge / Modrinth).
 
@@ -93,6 +93,18 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       carte achetée à un cartographe, un œil de l'Ender lancé, un dauphin nourri → le serveur ne gèle pas pendant la
       recherche (les autres joueurs bougent, le TPS ne tombe pas), et le résultat est le même qu'avec
       `asyncLocate.enabled` coupé (menu, page Tick) : même coordonnées, même carte une fois remplie.
+- [ ] **Le serveur ne gèle plus pendant une recherche (0.6.3, rapport CurseForge du 2026-12-27)** : NeoForge 26.1.2 (la
+      version du joueur), puis une version de chaque loader, en opérateur, avec `"asyncLocateEnabled": true` dans
+      `config/polycore.json` (défaut) ; lancer `/polycore pregen start 64` et, pendant que le monde se génère, une
+      trentaine de `/locate structure` de suite (`minecraft:village_plains`, `minecraft:stronghold`,
+      `minecraft:mansion`… ; en 1.18.2 : `/locate minecraft:village_plains`) → chaque commande répond, les chunks
+      continuent d'arriver, `/polycore pregen status` avance, `/stop` s'arrête proprement. Le gel d'origine était rare :
+      un essai réussi avec la 0.6.2 est possible et ne veut pas dire qu'elle était saine.
+- [ ] **Changer de monde pendant une recherche (0.6.3)** : en solo, triches activées dans les deux mondes, lancer
+      `/locate biome` d'un biome lointain (en 1.18.2 : `/locatebiome`), quitter aussitôt vers le menu, ouvrir un autre monde, puis `/locate structure minecraft:village_plains` → la réponse
+      arrive. Avec la 0.6.2, plus aucune recherche ne répondait avant le redémarrage du jeu. Une carte au trésor encore
+      en recherche à la fermeture disparaît (coffre ou offre du cartographe) au lieu de rester vierge ; une carte déjà
+      prise ou achetée reste vierge.
 - [ ] **Compatibilité de la recherche (0.6.1)** : avec **Async Locator** (ou Async Locator Refined) installé, la console
       écrit que les chemins qu'il change lui sont laissés ; `/polycore conflicts` liste chaque chemin, le mod qui le
       garde et la commande pour forcer ; les chemins qu'il ne touche pas restent à Polycore ; aucun double résultat,
@@ -106,7 +118,7 @@ Cocher pour chaque loader au moins une version (idéalement la plus ancienne et 
       Forge 1.19 (MixinExtras fusionné, jar 1.19–1.19.2), Forge 1.20.3 (jar 1.20.2–1.20.4), Forge 1.21 (jar 1.21–1.21.1),
       Forge 1.21.6 et 1.21.7 (HUD dans la couche du chat, jar 1.21.6–1.21.8), Forge 1.21.9 (`/stop` s'arrête bien, jar
       1.21.9–1.21.10), NeoForge 1.21.6 (réseau du menu, jar 1.21.6–1.21.8), NeoForge 1.20.2 et 1.20.3 (nouveau jar
-      `polycore-neoforge-1.20.2-1.20.3-0.6.2.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
+      `polycore-neoforge-1.20.2-1.20.3-0.6.3.jar`) : serveur, menu K, HUD et réseau comme ci-dessus.
 - [ ] **Mauvaise version** : un jar posé sur une version hors de sa plage est refusé proprement par le loader
       (message clair, pas de crash au milieu du jeu).
 - [ ] **Fabric sans Fabric API** : le loader refuse de démarrer et nomme la dépendance manquante.
