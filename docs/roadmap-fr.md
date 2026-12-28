@@ -103,18 +103,20 @@ Une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.2 → 26.4.1
 
 Les fichiers 0.5.0 à 0.6.1 restent en ligne.
 
-## Étape 8 : Polycore 0.6.3 (en cours)
+## Étape 8 : Polycore 0.6.3 (publiée le 28 décembre 2026)
 
-Correctif pour toutes les versions (Minecraft 1.18.2 → 26.4.1, NeoForge, Fabric et Forge) :
+Une seule passe (47 jars, NeoForge, Fabric et Forge, Minecraft 1.18.2 → 26.4.1), correctif pour toutes les versions :
 
 1. **Gel définitif du serveur pendant une recherche de structure** : la recherche en arrière-plan et le thread
    serveur écrivaient en même temps dans les mêmes tables de Minecraft (`StructureCheck`), qui n'est pas prévu pour
-   ça. Ces tables acceptent maintenant les deux. En attendant la 0.6.3 : `"asyncLocateEnabled": false` dans
-   `config/polycore.json`.
+   ça. Ces tables acceptent maintenant les deux. Avec une 0.6.1 ou une 0.6.2 : `"asyncLocateEnabled": false` dans
+   `config/polycore.json` évite le gel.
 2. **Quitter un monde pendant une recherche** ne bloque plus les recherches suivantes : chaque monde a son propre
    thread de recherche. Une carte au trésor encore cherchée à la fermeture disparaît, avec l'offre du cartographe qui
    la vend ; une copie déjà prise ou achetée, ou une carte dont le coffre ou le cartographe est déjà déchargé, reste
    vierge.
+
+Les fichiers 0.5.0 à 0.6.2 restent en ligne.
 
 ## Plus tard
 
