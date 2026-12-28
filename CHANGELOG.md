@@ -9,9 +9,10 @@
 - **Fixed: quitting a world during a search could stop all later searches.** Leaving a singleplayer world while a
   background search was running could leave the search thread waiting forever for the closed world: in the next world,
   `/locate`, treasure maps, eyes of ender and dolphins got no answer until the game was restarted. Each world now has
-  its own search thread and nothing is handed to a world that is closing (a treasure map still being searched is then
-  removed, as when no structure is found; a copy already taken from its chest or bought stays blank). Map targets also
-  no longer carry over to another world, where the same map numbers are used.
+  its own search thread and nothing is handed to a world that is closing. A treasure map still being searched is then
+  removed, as when no structure is found, and so is the cartographer's offer that sells it. A copy already taken from
+  its chest or bought stays blank, and so does a map whose chest or cartographer was already unloaded. Map targets
+  also no longer carry over to another world, where the same map numbers are used.
 
 ## 0.6.2
 

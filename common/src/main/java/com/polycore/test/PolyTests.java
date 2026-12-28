@@ -466,9 +466,12 @@ public final class PolyTests {
         helper.assertTrue(map.has(DataComponents.MAP_ID), "The map must get its id at once");
         Villager trader = EntityType.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         trader.setPos(net.minecraft.world.phys.Vec3.atCenterOf(FAR));
-        ItemStack sold = villageTreasureTrade().getOffer(level, trader, level.getRandom()).getResult();
+        var offer = villageTreasureTrade().getOffer(level, trader, level.getRandom());
+        ItemStack sold = offer.getResult();
+        trader.getOffers().add(offer);
         com.polycore.locate.AsyncLocate.stop();
         helper.assertTrue(map.isEmpty() && sold.isEmpty(), "A map whose search was dropped stays blank");
+        helper.assertTrue(trader.getOffers().isEmpty(), "A map whose search was dropped is still for sale");
     }
 
     /** A map with this id and no target, once carried. */
