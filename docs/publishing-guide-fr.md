@@ -47,7 +47,7 @@ Après le numéro, chaque nom suit le titre de la galerie (« Menu Lag analyzer 
 « HUD Enable » → `01-hud-enable.png`).
 Elles conviennent telles quelles à la galerie CurseForge (onglet *Images*) et à celle de Modrinth (*Gallery*,
 « featured » : `04-menu-dashboard.png`). `docs/curseforge-description.md` les affiche déjà.
-Elles sont prises par un vrai client de jeu (NeoForge 26.3, serveur dédié, joueur opérateur, juste après un
+Elles sont prises par un vrai client de jeu (NeoForge 26.4.1, serveur dédié, joueur opérateur, après un
 benchmark A/B) : à refaire quand le menu change. Titres, légendes et ordre de la galerie : `docs/gallery.md`.
 
 ## Publication automatique (Gradle)

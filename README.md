@@ -101,7 +101,9 @@ Feedback appears as toasts (or in the action bar for players without the client 
 
 ## Screenshots
 
-Captured in a real game at 1920×1080 (NeoForge 1.21.1, dedicated server, right after an A/B benchmark).
+Captured in a real game at 1920×1080 (NeoForge 26.4.1, dedicated server, after an A/B benchmark).
+The benchmark figure on the Dashboard is a single short run on a busy PC, not an average: short runs vary a lot, even
+below the baseline. Run it several times on your own machine.
 
 **Dashboard**: live chunk speed, tick time, CPU and memory, last benchmark, thread pool and recent activity.
 ![Dashboard](branding/screenshots/04-menu-dashboard.png)
