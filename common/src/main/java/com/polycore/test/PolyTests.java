@@ -458,6 +458,117 @@ public final class PolyTests {
         });
     }
 
+    /**
+     * A search still running when its server stops may wait forever for a chunk nobody serves: it is abandoned, the next
+     * search runs, the abandoned one looks no further, hands nothing back, and no map target is kept. Runs alone in its
+     * batch, as it stops the search thread the other tests use.
+     */
+    public static void locateSearchesStopWithServer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var structure = level.registryAccess().registryOrThrow(net.minecraft.core.Registry.CONFIGURED_STRUCTURE_FEATURE_REGISTRY).iterator().next();
+        // Stands for that chunk request.
+        var chunk = new java.util.concurrent.CompletableFuture<String>();
+        var stuck = new java.util.concurrent.atomic.AtomicReference<Thread>();
+        var ended = new java.util.concurrent.atomic.AtomicBoolean();
+        var late = new java.util.concurrent.atomic.AtomicBoolean();
+        var undone = new java.util.concurrent.atomic.AtomicInteger();
+        var next = new java.util.concurrent.atomic.AtomicBoolean();
+        int id = Integer.MAX_VALUE; // no real map has it
+        ItemStack original = new ItemStack(Items.FILLED_MAP);
+        original.getOrCreateTag().putInt("map", id);
+        net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(original, BlockPos.ZERO, "+",
+                net.minecraft.world.level.saveddata.maps.MapDecoration.Type.RED_X);
+        com.polycore.locate.AsyncLocate.filled(original);
+        com.polycore.locate.AsyncLocate.run(server, () -> {
+            stuck.set(Thread.currentThread());
+            String found = chunk.join();
+            try {
+                level.structureFeatureManager().checkStructurePresence(net.minecraft.world.level.ChunkPos.ZERO, structure, false);
+            } catch (java.util.concurrent.CancellationException e) {
+                ended.set(true);
+            }
+            return found;
+        }, (found, took) -> late.set(true), undone::incrementAndGet);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertTrue(helper, stuck.get() != null, "The first search has not started"))
+                .thenExecute(() -> {
+                    assertTrue(helper, com.polycore.locate.AsyncLocate.hasTarget(carriedMap(id)), "A copy must get its target");
+                    com.polycore.locate.AsyncLocate.stop();
+                    assertTrue(helper, undone.get() == 1, "The dropped search was not undone");
+                    assertFalse(helper, com.polycore.locate.AsyncLocate.hasTarget(carriedMap(id)), "A map target was kept");
+                    com.polycore.locate.AsyncLocate.run(server, () -> "found", (found, took) -> next.set(true),
+                            () -> undone.addAndGet(10));
+                })
+                .thenWaitUntil(() -> assertTrue(helper, next.get(), "The next search waits behind the abandoned one"))
+                .thenExecute(() -> chunk.complete("too late"))
+                .thenWaitUntil(() -> assertFalse(helper, stuck.get().isAlive(), "The abandoned search has not ended"))
+                // Its thread is gone, so anything it handed to the server is queued: a few ticks run it.
+                .thenExecuteAfter(10, () -> {
+                    assertTrue(helper, ended.get(), "The abandoned search went on looking");
+                    assertFalse(helper, late.get(), "The abandoned search handed back its result");
+                    com.polycore.locate.AsyncLocate.stop();
+                    assertTrue(helper, undone.get() == 1, "A search was undone twice, or after its result");
+                    droppedMapGoesAway(helper);
+                })
+                .thenSucceed();
+    }
+
+    /** A treasure map still searched when the server stops goes away, as when nothing is found: no map stays blank for good. */
+    private static void droppedMapGoesAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var function = net.minecraft.world.level.storage.loot.functions.ExplorationMapFunction.makeExplorationMap()
+                .setDestination(net.minecraft.tags.ConfiguredStructureTags.VILLAGE).setSkipKnownStructures(false).build();
+        var chest = new LootContext.Builder(level).withParameter(LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(FAR))
+                .create(LootContextParamSets.CHEST);
+        ItemStack map = function.apply(new ItemStack(Items.MAP), chest);
+        assertTrue(helper, net.minecraft.world.item.MapItem.getMapId(map) != null, "The map must get its id at once");
+        Villager trader = EntityType.VILLAGER.create(level);
+        trader.setPos(net.minecraft.world.phys.Vec3.atCenterOf(FAR));
+        ItemStack sold = villageTreasureTrade().getOffer(trader, level.getRandom()).getResult();
+        com.polycore.locate.AsyncLocate.stop();
+        assertTrue(helper, map.isEmpty() && sold.isEmpty(), "A map whose search was dropped stays blank");
+    }
+
+    /** A map with this id and no target, once carried. */
+    private static ItemStack carriedMap(int id) {
+        ItemStack map = new ItemStack(Items.FILLED_MAP);
+        map.getOrCreateTag().putInt("map", id);
+        com.polycore.locate.AsyncLocate.patchCopy(map);
+        return map;
+    }
+
+    /**
+     * A background search and the server thread write to the same structure check at once: every entry must be kept.
+     * On vanilla's plain tables, entries get lost or the server thread loops forever.
+     */
+    public static void structureCheckSharedByTwoThreads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.structureFeatureManager();
+        var structure = level.registryAccess().registryOrThrow(net.minecraft.core.Registry.CONFIGURED_STRUCTURE_FEATURE_REGISTRY).iterator().next();
+        var pieces = new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(java.util.List.of(
+                new net.minecraft.world.level.levelgen.structure.DesertPyramidPiece(new java.util.Random(0), 0, 0)));
+        int chunks = 100_000;
+        int far = 1_000_000; // chunks no other test reaches
+        java.util.function.IntConsumer fill = z -> {
+            for (int x = 0; x < chunks; x++) {
+                manager.addReference(new net.minecraft.world.level.levelgen.structure.StructureStart(structure,
+                        new net.minecraft.world.level.ChunkPos(far + x, z), 0, pieces));
+            }
+        };
+        var background = java.util.concurrent.CompletableFuture.runAsync(() -> fill.accept(1));
+        fill.accept(0);
+        background.orTimeout(30, java.util.concurrent.TimeUnit.SECONDS).join();
+        for (int z = 0; z < 2; z++) {
+            for (int x = 0; x < chunks; x++) {
+                var found = manager.checkStructurePresence(new net.minecraft.world.level.ChunkPos(far + x, z), structure, false);
+                assertTrue(helper, found == net.minecraft.world.level.levelgen.structure.StructureCheckResult.START_PRESENT,
+                        "Structure lost at chunk " + x + " of thread " + z + ": " + found);
+            }
+        }
+        helper.succeed();
+    }
+
     private static Object pos(com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, ?> p) {
         return p == null ? null : p.getFirst();
     }
