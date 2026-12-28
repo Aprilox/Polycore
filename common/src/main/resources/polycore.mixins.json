@@ -19,6 +19,7 @@
     "MobCategoryMixin",
     "NoiseBasedAquiferMixin",
     "LocateCommandMixin",
+    "StructureCheckMixin",
     "ExplorationMapFunctionMixin",
     "VillagerTradesTreasureMapMixin",
     "MapItemMixin",
