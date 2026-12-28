@@ -471,8 +471,18 @@ public final class PolyTests {
                 .create(LootContextParamSets.CHEST)).create(java.util.Optional.empty());
         ItemStack map = function.apply(new ItemStack(Items.FILLED_MAP), chest);
         helper.assertTrue(map.has(DataComponents.MAP_ID), "The map must get its id at once");
+        Villager trader = EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED); // never added to the world
+        trader.setPos(net.minecraft.world.phys.Vec3.atCenterOf(FAR));
+        var trade = new LootContext.Builder(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, trader.position())
+                .withParameter(LootContextParams.THIS_ENTITY, trader)
+                .withParameter(LootContextParams.ADDITIONAL_COST_COMPONENT_ALLOWED, net.minecraft.util.Unit.INSTANCE)
+                .create(LootContextParamSets.VILLAGER_TRADE)).create(java.util.Optional.empty());
+        ItemStack sold = function.apply(new ItemStack(Items.FILLED_MAP), trade);
+        trader.getOffers().add(new net.minecraft.world.item.trading.MerchantOffer(
+                new net.minecraft.world.item.trading.ItemCost(Items.EMERALD), sold, 1, 1, 0));
         com.polycore.locate.AsyncLocate.stop();
-        helper.assertTrue(map.isEmpty(), "A map whose search was dropped stays blank");
+        helper.assertTrue(map.isEmpty() && sold.isEmpty(), "A map whose search was dropped stays blank");
+        helper.assertTrue(trader.getOffers().isEmpty(), "A map whose search was dropped is still for sale");
     }
 
     /** A map with this id and no target, once carried. */
@@ -513,7 +523,39 @@ public final class PolyTests {
                         "Structure lost at chunk " + x + " of thread " + z + ": " + found);
             }
         }
+        // The other table: a search adds the chunks it looks at while the server thread takes out those it loads.
+        var check = (net.minecraft.world.level.levelgen.structure.StructureCheck) field(level, ServerLevel.class, "structureCheck");
+        @SuppressWarnings("unchecked")
+        var table = (java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, it.unimi.dsi.fastutil.longs.Long2BooleanMap>)
+                field(check, check.getClass(), "featureChecks");
+        var checks = table.computeIfAbsent(structure, s -> new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap());
+        java.util.function.LongPredicate canStart = chunk -> true;
+        java.util.function.IntConsumer look = z -> {
+            for (int x = 0; x < chunks; x++) checks.computeIfAbsent(new net.minecraft.world.level.ChunkPos(far + x, z).pack(), canStart);
+        };
+        int before = checks.size();
+        look.accept(2);
+        background = java.util.concurrent.CompletableFuture.runAsync(() -> look.accept(3));
+        for (int x = 0; x < chunks; x++) check.onStructureLoad(new net.minecraft.world.level.ChunkPos(far + x, 2), java.util.Map.of());
+        background.orTimeout(30, java.util.concurrent.TimeUnit.SECONDS).join();
+        // Lost entries are rare here, a wrong count is not: too low, the table fills up without growing and the next put never ends.
+        helper.assertTrue(checks.size() == before + chunks, "Wrong count of checks: " + checks.size() + ", expected " + (before + chunks));
+        for (int x = 0; x < chunks; x++) {
+            helper.assertTrue(checks.containsKey(new net.minecraft.world.level.ChunkPos(far + x, 3).pack()), "Check lost at chunk " + x);
+            helper.assertFalse(checks.containsKey(new net.minecraft.world.level.ChunkPos(far + x, 2).pack()), "Check kept at loaded chunk " + x);
+        }
         helper.succeed();
+    }
+
+    /** A private field of vanilla (game tests run with Mojang names). */
+    private static Object field(Object owner, Class<?> type, String name) {
+        try {
+            var field = type.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Object pos(com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, ?> p) {
